@@ -71,6 +71,7 @@ nav:
   - Cycling physiology:
       - How a cyclist makes energy: cycling-physiology/01-energy-systems.md
       - Inside the mitochondrion: cycling-physiology/02-mitochondria.md
+      - Constructing and interpreting a lactate curve: cycling-physiology/03-lactate-curve.md
 
 extra:
   generator: false
@@ -102,3 +103,4 @@ plugins:
             Cycling physiology: Physiologie du cyclisme
             How a cyclist makes energy: Comment un cycliste produit l'énergie
             Inside the mitochondrion: Dans la mitochondrie
+            Constructing and interpreting a lactate curve: Construire et interpréter une courbe de lactate

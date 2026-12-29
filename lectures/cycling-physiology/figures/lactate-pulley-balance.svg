@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 800" role="img" aria-labelledby="title desc">
+  <title id="title">Two capacities pull the lactate curve</title>
+  <desc id="desc">An original pulley metaphor for the position of a lactate-speed curve. A left pulley labeled VLamax represents anaerobic capacity and pulls the curve left; a right pulley labeled VO2max represents aerobic capacity and pulls it right. Higher capacity means a stronger pull in that direction. The solid central curve is the balanced final position, with dashed ghost curves showing possible left and right positions. The pulley forces are conceptual, not a quantitative equation between different physiological units.</desc>
+  <defs>
+    <marker id="arrow-ink" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0 0 L8 4 L0 8 Z" fill="#1e2930"/>
+    </marker>
+    <marker id="arrow-orange" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0 0 L8 4 L0 8 Z" fill="#c2410c"/>
+    </marker>
+    <marker id="arrow-teal" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0 0 L8 4 L0 8 Z" fill="#1f6f6a"/>
+    </marker>
+  </defs>
+  <rect width="980" height="800" rx="18" fill="#f7f4ee"/>
+  <text x="36" y="42" fill="#1e2930" font-family="Palatino, Georgia, serif" font-size="26">Two capacities pull the lactate curve</text>
+  <text x="36" y="68" fill="#5c6b73" font-family="ui-sans-serif, system-ui, sans-serif" font-size="14">A pulley metaphor for the final curve position · conceptual schematic, not measured data</text>
+
+  <rect x="28" y="96" width="924" height="540" rx="12" fill="#fffdf8" stroke="#e4ddd0"/>
+  <text x="48" y="126" fill="#1e2930" font-family="ui-sans-serif, system-ui, sans-serif" font-size="18" font-weight="700">The final position is where the pulls balance</text>
+
+  <!-- The movable curve carrier and its wheels. -->
+  <rect x="310" y="180" width="430" height="360" rx="14" fill="#fffdf8" stroke="#d8cfc0" stroke-width="2"/>
+  <circle cx="355" cy="550" r="11" fill="#f7f4ee" stroke="#1e2930" stroke-width="2"/>
+  <circle cx="695" cy="550" r="11" fill="#f7f4ee" stroke="#1e2930" stroke-width="2"/>
+  <circle cx="355" cy="550" r="3" fill="#1e2930"/>
+  <circle cx="695" cy="550" r="3" fill="#1e2930"/>
+
+  <!-- Ropes run from the carrier over each pulley to its capacity weight. -->
+  <g fill="none" stroke="#1e2930" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M310 350 L160 250 L160 440"/>
+    <path d="M740 350 L840 250 L840 440"/>
+  </g>
+  <g stroke="#1e2930" stroke-width="2">
+    <circle cx="160" cy="250" r="29" fill="#f7f4ee"/>
+    <circle cx="840" cy="250" r="29" fill="#f7f4ee"/>
+    <path d="M160 221 V279 M131 250 H189 M140 230 L180 270 M140 270 L180 230" stroke="#5c6b73" stroke-width="2"/>
+    <path d="M840 221 V279 M811 250 H869 M820 230 L860 270 M820 270 L860 230" stroke="#5c6b73" stroke-width="2"/>
+  </g>
+  <circle cx="160" cy="250" r="6" fill="#1e2930"/>
+  <circle cx="840" cy="250" r="6" fill="#1e2930"/>
+
+  <!-- Capacity weights. -->
+  <g font-family="ui-sans-serif, system-ui, sans-serif" text-anchor="middle">
+    <rect x="110" y="440" width="100" height="66" rx="10" fill="#f3e6d8" stroke="#c2410c" stroke-width="2"/>
+    <text x="160" y="468" fill="#c2410c" font-size="17" font-weight="700">VLamax</text>
+    <text x="160" y="490" fill="#1e2930" font-size="11">anaerobic</text>
+    <rect x="790" y="440" width="100" height="66" rx="10" fill="#e7f0ed" stroke="#1f6f6a" stroke-width="2"/>
+    <text x="840" y="468" fill="#1f6f6a" font-size="17" font-weight="700">VO2max</text>
+    <text x="840" y="490" fill="#1e2930" font-size="11">aerobic</text>
+    <text x="160" y="532" fill="#c2410c" font-size="13" font-weight="700">higher VLamax</text>
+    <text x="160" y="552" fill="#1e2930" font-size="12">→ stronger left pull</text>
+    <text x="840" y="532" fill="#1f6f6a" font-size="13" font-weight="700">higher VO2max</text>
+    <text x="840" y="552" fill="#1e2930" font-size="12">→ stronger right pull</text>
+  </g>
+
+  <!-- Equal and opposite pulls in the depicted balanced state. -->
+  <path d="M310 380 H230" fill="none" stroke="#c2410c" stroke-width="3" marker-end="url(#arrow-orange)"/>
+  <path d="M740 380 H820" fill="none" stroke="#1f6f6a" stroke-width="3" marker-end="url(#arrow-teal)"/>
+  <g font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="700" text-anchor="middle">
+    <text x="270" y="365" fill="#c2410c">left pull</text>
+    <text x="780" y="365" fill="#1f6f6a">right pull</text>
+  </g>
+
+  <!-- Three curve positions: dashed alternatives and the solid balanced curve. -->
+  <g font-family="ui-sans-serif, system-ui, sans-serif" font-size="11" text-anchor="middle">
+    <path d="M355 205 H385" stroke="#c2410c" stroke-width="3" stroke-dasharray="5 4"/>
+    <text x="405" y="209" fill="#c2410c">left</text>
+    <path d="M485 205 H515" stroke="#1e2930" stroke-width="3"/>
+    <text x="540" y="209" fill="#1e2930" font-weight="700">balanced</text>
+    <path d="M625 205 H655" stroke="#1f6f6a" stroke-width="3" stroke-dasharray="5 4"/>
+    <text x="680" y="209" fill="#1f6f6a">right</text>
+  </g>
+  <g stroke="#e4ddd0" stroke-width="1" stroke-dasharray="3 6">
+    <path d="M340 350 H720"/><path d="M340 275 H720"/>
+  </g>
+  <g fill="none" stroke="#1e2930" stroke-width="1.5" marker-end="url(#arrow-ink)">
+    <path d="M340 490 H720"/>
+    <path d="M340 490 V220"/>
+  </g>
+  <text x="530" y="525" text-anchor="middle" fill="#1e2930" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12">Swimming speed →</text>
+  <text x="325" y="355" text-anchor="middle" fill="#1e2930" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" transform="rotate(-90 325 355)">Blood lactate (mmol/L) →</text>
+  <path d="M350 460 L410 460 C460 458 490 390 520 300 C540 260 550 240 560 230" fill="none" stroke="#c2410c" stroke-width="3" stroke-dasharray="7 5" stroke-linecap="round"/>
+  <path d="M350 460 L550 460 C600 458 640 390 670 300 C690 260 700 240 710 230" fill="none" stroke="#1f6f6a" stroke-width="3" stroke-dasharray="7 5" stroke-linecap="round"/>
+  <path d="M350 460 L480 460 C530 458 570 390 600 300 C620 260 635 240 645 230" fill="none" stroke="#1e2930" stroke-width="4" stroke-linecap="round"/>
+  <text x="530" y="475" text-anchor="middle" fill="#5c6b73" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11">solid curve = balanced final position</text>
+
+  <rect x="28" y="656" width="924" height="70" rx="12" fill="#e7f0ed"/>
+  <text x="490" y="684" text-anchor="middle" fill="#1f6f6a" font-family="ui-sans-serif, system-ui, sans-serif" font-size="16" font-weight="700">Balanced pulls → the curve keeps its final position</text>
+  <text x="490" y="710" text-anchor="middle" fill="#1e2930" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12">If one capacity increases, its pull changes and the curve shifts until a new balance is reached.</text>
+
+  <text x="36" y="752" fill="#5c6b73" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12">VO2max = aerobic capacity · VLamax = anaerobic/glycolytic capacity. Pulley forces are a metaphor, not a quantitative equation.</text>
+  <text x="36" y="774" fill="#5c6b73" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12">Original schematic of the quoted pulley analogy · not measured data or a reproduction of Olbrecht’s fig. 40.</text>
+</svg>

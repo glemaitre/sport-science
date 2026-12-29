@@ -47,7 +47,7 @@ Do not write that lactate binds H+ to hide the acid. Lactate dehydrogenase consu
 
 Above a few minutes, almost all ATP is oxidative. Absolute fat oxidation peaks near 60–65% of VO2max (FatMax). That is not race pace, and % of VO2max is not % of PMA.
 
-PMA is the best mean power over about 5 minutes (4–6 is accepted). It sits a little above the lab power at VO2max because the anaerobic contribution is still there. Grappe's ESIE zones, as written in lecture 1, are population averages and the published bands differ by a few points:
+PMA is defined as `pVO2max` (power at VO2max, classically measured in a lab incremental test, though end-of-ramp peak power rises with steeper ramps; Azevedo et al. 2023, Luttikholt & Jones 2022). On the field it is commonly approximated by best mean power over about 5 minutes (4–6 is accepted; Pinot & Grappe 2014 found average `TMAP` of 4.13 ± 0.7 min), which also includes an anaerobic contribution. Grappe's ESIE zones, as written in lecture 1, are population averages and the published bands differ by a few points:
 
 | Zone | % of PMA | What the notes say |
 | --- | --- | --- |

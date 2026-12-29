@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 880" role="img" aria-labelledby="title desc">
+  <title id="title">Same aerobic capacity, different lactate-curve positions</title>
+  <desc id="desc">A conceptual comparison of a world-class sprinter and a world-class long-distance swimmer with nearly identical VO2max. The sprinter has a higher VLamax and a stronger left pull; the distance swimmer has a lower VLamax and a weaker left pull. Their rightward aerobic pulls are nearly the same. On the shared lactate-speed graph, the sprinter curve is therefore to the left of the distance-swimmer curve. The difference is the balance between aerobic and anaerobic capacities, not a difference in aerobic capacity. This is an original schematic, not measured data or a reproduction of Olbrecht's figure 41.</desc>
+  <defs>
+    <marker id="arrow-ink" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0 0 L8 4 L0 8 Z" fill="#1e2930"/>
+    </marker>
+    <marker id="arrow-orange" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0 0 L8 4 L0 8 Z" fill="#c2410c"/>
+    </marker>
+    <marker id="arrow-teal" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0 0 L8 4 L0 8 Z" fill="#1f6f6a"/>
+    </marker>
+    <g id="pulley-symbol">
+      <circle cx="0" cy="0" r="23" fill="#f7f4ee" stroke="#1e2930" stroke-width="2"/>
+      <path d="M0-23V23 M-23 0H23 M-16-16L16 16 M-16 16L16-16" fill="none" stroke="#5c6b73" stroke-width="1.7"/>
+      <circle cx="0" cy="0" r="5" fill="#1e2930"/>
+    </g>
+  </defs>
+  <rect width="980" height="880" rx="18" fill="#f7f4ee"/>
+  <text x="36" y="42" fill="#1e2930" font-family="Palatino, Georgia, serif" font-size="26">Same aerobic capacity, different curve positions</text>
+  <text x="36" y="68" fill="#5c6b73" font-family="ui-sans-serif, system-ui, sans-serif" font-size="14">World-class sprinter versus long-distance swimmer · relative pulley pulls, not to scale</text>
+
+  <!-- Sprinter card: larger left pull, same right pull. -->
+  <rect x="28" y="96" width="450" height="300" rx="12" fill="#fffdf8" stroke="#e4ddd0"/>
+  <text x="48" y="126" fill="#c2410c" font-family="ui-sans-serif, system-ui, sans-serif" font-size="18" font-weight="700">World-class sprinter</text>
+  <text x="48" y="150" fill="#5c6b73" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13">higher VLamax · stronger left pull</text>
+  <g stroke="#1e2930" stroke-width="2.5">
+    <path d="M110 243 V275"/><path d="M395 243 V275"/>
+  </g>
+  <use href="#pulley-symbol" transform="translate(110 220)"/>
+  <use href="#pulley-symbol" transform="translate(395 220)"/>
+  <path d="M235 245 H135" fill="none" stroke="#c2410c" stroke-width="3" marker-end="url(#arrow-orange)"/>
+  <path d="M275 245 H350" fill="none" stroke="#1f6f6a" stroke-width="3" marker-end="url(#arrow-teal)"/>
+  <g font-family="ui-sans-serif, system-ui, sans-serif" text-anchor="middle">
+    <rect x="70" y="275" width="80" height="60" rx="9" fill="#f3e6d8" stroke="#c2410c" stroke-width="2"/>
+    <text x="110" y="302" fill="#c2410c" font-size="14" font-weight="700">VLamax</text>
+    <text x="110" y="322" fill="#1e2930" font-size="11">high</text>
+    <rect x="360" y="275" width="70" height="50" rx="9" fill="#e7f0ed" stroke="#1f6f6a" stroke-width="2"/>
+    <text x="395" y="300" fill="#1f6f6a" font-size="13" font-weight="700">VO2max</text>
+    <text x="395" y="318" fill="#1e2930" font-size="11">same</text>
+    <text x="110" y="360" fill="#c2410c" font-size="12" font-weight="700">stronger left pull</text>
+    <text x="395" y="360" fill="#1f6f6a" font-size="12">same right pull</text>
+    <text x="253" y="384" fill="#c2410c" font-size="13" font-weight="700">curve held to the left</text>
+  </g>
+
+  <!-- Distance-swimmer card: smaller left pull, same right pull. -->
+  <rect x="502" y="96" width="450" height="300" rx="12" fill="#fffdf8" stroke="#e4ddd0"/>
+  <text x="522" y="126" fill="#1f6f6a" font-family="ui-sans-serif, system-ui, sans-serif" font-size="18" font-weight="700">World-class long-distance swimmer</text>
+  <text x="522" y="150" fill="#5c6b73" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13">lower VLamax · weaker left pull</text>
+  <g stroke="#1e2930" stroke-width="2.5">
+    <path d="M584 243 V285"/><path d="M869 243 V275"/>
+  </g>
+  <use href="#pulley-symbol" transform="translate(584 220)"/>
+  <use href="#pulley-symbol" transform="translate(869 220)"/>
+  <path d="M705 245 H640" fill="none" stroke="#c2410c" stroke-width="3" marker-end="url(#arrow-orange)"/>
+  <path d="M750 245 H825" fill="none" stroke="#1f6f6a" stroke-width="3" marker-end="url(#arrow-teal)"/>
+  <g font-family="ui-sans-serif, system-ui, sans-serif" text-anchor="middle">
+    <rect x="549" y="285" width="70" height="45" rx="9" fill="#f3e6d8" stroke="#c2410c" stroke-width="2"/>
+    <text x="584" y="307" fill="#c2410c" font-size="13" font-weight="700">VLamax</text>
+    <text x="584" y="325" fill="#1e2930" font-size="11">lower</text>
+    <rect x="834" y="275" width="70" height="50" rx="9" fill="#e7f0ed" stroke="#1f6f6a" stroke-width="2"/>
+    <text x="869" y="300" fill="#1f6f6a" font-size="13" font-weight="700">VO2max</text>
+    <text x="869" y="318" fill="#1e2930" font-size="11">same</text>
+    <text x="584" y="360" fill="#c2410c" font-size="12" font-weight="700">weaker left pull</text>
+    <text x="869" y="360" fill="#1f6f6a" font-size="12">same right pull</text>
+    <text x="727" y="384" fill="#1f6f6a" font-size="13" font-weight="700">curve farther to the right</text>
+  </g>
+
+  <!-- Shared graph: the difference is the balance, not VO2max. -->
+  <rect x="28" y="416" width="924" height="340" rx="12" fill="#fffdf8" stroke="#e4ddd0"/>
+  <text x="48" y="446" fill="#1e2930" font-family="ui-sans-serif, system-ui, sans-serif" font-size="18" font-weight="700">Same VO2max, different VLamax → different curve positions</text>
+  <g font-family="ui-sans-serif, system-ui, sans-serif" font-size="12">
+    <path d="M100 475 H135" stroke="#c2410c" stroke-width="4" stroke-linecap="round"/>
+    <text x="145" y="479" fill="#c2410c">sprinter · higher VLamax</text>
+    <path d="M390 475 H425" stroke="#1f6f6a" stroke-width="4" stroke-linecap="round"/>
+    <text x="435" y="479" fill="#1f6f6a">distance · lower VLamax</text>
+  </g>
+  <g stroke="#e4ddd0" stroke-width="1" stroke-dasharray="3 6">
+    <path d="M90 600 H650"/><path d="M90 550 H650"/>
+    <path d="M300 500 V690"/><path d="M450 500 V690"/>
+  </g>
+  <g fill="none" stroke="#1e2930" stroke-width="1.6" marker-end="url(#arrow-ink)">
+    <path d="M90 690 H650"/>
+    <path d="M90 690 V500"/>
+  </g>
+  <text x="370" y="725" text-anchor="middle" fill="#1e2930" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13">Swimming speed →</text>
+  <text x="42" y="595" text-anchor="middle" fill="#1e2930" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13" transform="rotate(-90 42 595)">Blood lactate (mmol/L) →</text>
+  <text x="104" y="647" fill="#5c6b73" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11">baseline</text>
+  <path d="M110 660 L300 660 C370 658 420 600 460 540 C480 520 490 515 500 505" fill="none" stroke="#c2410c" stroke-width="4" stroke-linecap="round"/>
+  <path d="M110 660 L450 660 C520 658 570 600 610 540 C630 520 640 515 650 505" fill="none" stroke="#1f6f6a" stroke-width="4" stroke-linecap="round"/>
+  <text x="365" y="630" fill="#c2410c" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="700">sprinter curve</text>
+  <text x="565" y="630" fill="#1f6f6a" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="700">distance curve</text>
+
+  <g font-family="ui-sans-serif, system-ui, sans-serif">
+    <rect x="690" y="500" width="240" height="180" rx="10" fill="#efe6d6"/>
+    <text x="710" y="528" fill="#1e2930" font-size="14" font-weight="700">Not an aerobic difference</text>
+    <text x="710" y="554" fill="#1e2930" font-size="13">VO2max is nearly identical.</text>
+    <text x="710" y="576" fill="#1e2930" font-size="13">The sprinter’s higher VLamax</text>
+    <text x="710" y="598" fill="#1e2930" font-size="13">holds the curve to the left.</text>
+    <text x="710" y="620" fill="#1e2930" font-size="13">The difference is the balance</text>
+    <text x="710" y="642" fill="#1e2930" font-size="13">between the two capacities.</text>
+    <text x="710" y="664" fill="#5c6b73" font-size="12">Same right pull ≠ same curve.</text>
+  </g>
+
+  <rect x="28" y="776" width="924" height="44" rx="10" fill="#e7f0ed"/>
+  <text x="490" y="804" text-anchor="middle" fill="#1f6f6a" font-family="ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="700">Same aerobic capacity does not mean the same lactate curve.</text>
+  <text x="36" y="846" fill="#5c6b73" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12">VO2max ≈ equal · VLamax higher in the sprinter and lower in the distance swimmer · VLamax = anaerobic/glycolytic capacity.</text>
+  <text x="36" y="866" fill="#5c6b73" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12">Original schematic of the quoted comparison · not measured data or a reproduction of Olbrecht’s fig. 41.</text>
+</svg>

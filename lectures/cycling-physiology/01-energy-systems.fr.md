@@ -378,7 +378,7 @@ L'entraînement déplace cela. À la même puissance absolue, un muscle entraîn
 
 ### La même idée sur une échelle de puissance : les zones ESIE
 
-L'entraînement français utilise l'échelle ESIE de Frédéric Grappe (échelle subjective de l'intensité de l'effort). Elle découpe la puissance en sept zones, en pourcentage de la PMA, la puissance maximale aérobie. En pratique, la PMA est la meilleure puissance moyenne sur environ 5 minutes (4 à 6 minutes est accepté). En théorie, c'est la puissance à VO2max, mais un test de 5 minutes puise aussi dans le système lactique, donc la PMA est une approximation.
+L'entraînement français utilise l'échelle ESIE de Frédéric Grappe (échelle subjective de l'intensité de l'effort). Elle découpe la puissance en sept zones, en pourcentage de la PMA, la puissance maximale aérobie. Par définition, la PMA est la puissance à VO2max (`pVO2max`), classiquement mesurée en laboratoire lors d'un test incrémental — même si la puissance de pic en fin de rampe varie elle aussi avec la pente et la durée des paliers. Sur le terrain sans masque respiratoire, on l'approche couramment par la meilleure puissance moyenne sur environ 5 minutes (4 à 6 minutes est accepté), qui comporte aussi une contribution anaérobie.
 
 | Zone ESIE | % de PMA | Carburant et ressenti, tels que ces notes les décrivent |
 | --- | --- | --- |

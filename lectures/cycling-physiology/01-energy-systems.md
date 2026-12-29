@@ -378,7 +378,7 @@ Training shifts this. At the same absolute power, an endurance-trained muscle us
 
 ### The same idea on a power scale: the ESIE zones
 
-French coaching uses Frédéric Grappe’s ESIE scale (échelle subjective de l’intensité de l’effort). It splits power into seven zones as a percentage of PMA, the maximal aerobic power. In practice PMA is taken as the best mean power over about 5 minutes (4 to 6 minutes is accepted). In theory it is the power at VO2max, but a 5-minute test also draws on the lactic system, so PMA is an approximation.
+French coaching uses Frédéric Grappe’s ESIE scale (échelle subjective de l’intensité de l’effort). It splits power into seven zones as a percentage of PMA, the maximal aerobic power. By definition, PMA is the power at VO2max (`pVO2max`), classically measured in a laboratory incremental test—though end-of-ramp peak power itself shifts with ramp slope and stage length. On the bike without a gas mask, PMA is commonly approximated by the best mean power over about 5 minutes (4 to 6 minutes is accepted), which also includes an anaerobic contribution.
 
 | ESIE zone | % of PMA | Fuel and feel, as the notes describe them |
 | --- | --- | --- |

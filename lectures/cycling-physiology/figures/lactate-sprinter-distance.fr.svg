@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 880" role="img" aria-labelledby="title desc">
+  <title id="title">Même capacité aérobie, positions de courbe différentes</title>
+  <desc id="desc">Une comparaison conceptuelle entre un sprinteur de classe mondiale et un nageur de fond de classe mondiale ayant une VO2max presque identique. Le sprinteur a un VLamax plus élevé et une traction gauche plus forte ; le nageur de fond a un VLamax plus faible et une traction gauche plus faible. Leurs tractions aérobies vers la droite sont presque identiques. Sur le graphique commun lactate-vitesse, la courbe du sprinteur se trouve donc à gauche de celle du nageur de fond. La différence vient de l’équilibre entre capacités aérobie et anaérobie, pas d’une différence de capacité aérobie. Schéma original, pas des données mesurées ni une reproduction de la figure 41 d’Olbrecht.</desc>
+  <defs>
+    <marker id="arrow-ink" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0 0 L8 4 L0 8 Z" fill="#1e2930"/>
+    </marker>
+    <marker id="arrow-orange" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0 0 L8 4 L0 8 Z" fill="#c2410c"/>
+    </marker>
+    <marker id="arrow-teal" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0 0 L8 4 L0 8 Z" fill="#1f6f6a"/>
+    </marker>
+    <g id="pulley-symbol">
+      <circle cx="0" cy="0" r="23" fill="#f7f4ee" stroke="#1e2930" stroke-width="2"/>
+      <path d="M0-23V23 M-23 0H23 M-16-16L16 16 M-16 16L16-16" fill="none" stroke="#5c6b73" stroke-width="1.7"/>
+      <circle cx="0" cy="0" r="5" fill="#1e2930"/>
+    </g>
+  </defs>
+  <rect width="980" height="880" rx="18" fill="#f7f4ee"/>
+  <text x="36" y="42" fill="#1e2930" font-family="Palatino, Georgia, serif" font-size="26">Même capacité aérobie, positions de courbe différentes</text>
+  <text x="36" y="68" fill="#5c6b73" font-family="ui-sans-serif, system-ui, sans-serif" font-size="14">Sprinteur de classe mondiale contre nageur de fond · tractions de poulies relatives, sans échelle</text>
+
+  <!-- Carte du sprinteur : traction gauche plus grande, traction droite identique. -->
+  <rect x="28" y="96" width="450" height="300" rx="12" fill="#fffdf8" stroke="#e4ddd0"/>
+  <text x="48" y="126" fill="#c2410c" font-family="ui-sans-serif, system-ui, sans-serif" font-size="18" font-weight="700">Sprinteur de classe mondiale</text>
+  <text x="48" y="150" fill="#5c6b73" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13">VLamax élevé · traction gauche plus forte</text>
+  <g stroke="#1e2930" stroke-width="2.5">
+    <path d="M110 243 V275"/><path d="M395 243 V275"/>
+  </g>
+  <use href="#pulley-symbol" transform="translate(110 220)"/>
+  <use href="#pulley-symbol" transform="translate(395 220)"/>
+  <path d="M235 245 H135" fill="none" stroke="#c2410c" stroke-width="3" marker-end="url(#arrow-orange)"/>
+  <path d="M275 245 H350" fill="none" stroke="#1f6f6a" stroke-width="3" marker-end="url(#arrow-teal)"/>
+  <g font-family="ui-sans-serif, system-ui, sans-serif" text-anchor="middle">
+    <rect x="70" y="275" width="80" height="60" rx="9" fill="#f3e6d8" stroke="#c2410c" stroke-width="2"/>
+    <text x="110" y="302" fill="#c2410c" font-size="14" font-weight="700">VLamax</text>
+    <text x="110" y="322" fill="#1e2930" font-size="11">élevé</text>
+    <rect x="360" y="275" width="70" height="50" rx="9" fill="#e7f0ed" stroke="#1f6f6a" stroke-width="2"/>
+    <text x="395" y="300" fill="#1f6f6a" font-size="13" font-weight="700">VO2max</text>
+    <text x="395" y="318" fill="#1e2930" font-size="11">similaire</text>
+    <text x="110" y="360" fill="#c2410c" font-size="12" font-weight="700">traction gauche plus forte</text>
+    <text x="395" y="360" fill="#1f6f6a" font-size="12">même traction à droite</text>
+    <text x="253" y="384" fill="#c2410c" font-size="13" font-weight="700">courbe maintenue à gauche</text>
+  </g>
+
+  <!-- Carte du nageur de fond : traction gauche plus petite, traction droite identique. -->
+  <rect x="502" y="96" width="450" height="300" rx="12" fill="#fffdf8" stroke="#e4ddd0"/>
+  <text x="522" y="126" fill="#1f6f6a" font-family="ui-sans-serif, system-ui, sans-serif" font-size="18" font-weight="700">Nageur de fond de classe mondiale</text>
+  <text x="522" y="150" fill="#5c6b73" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13">VLamax plus faible · traction gauche plus faible</text>
+  <g stroke="#1e2930" stroke-width="2.5">
+    <path d="M584 243 V285"/><path d="M869 243 V275"/>
+  </g>
+  <use href="#pulley-symbol" transform="translate(584 220)"/>
+  <use href="#pulley-symbol" transform="translate(869 220)"/>
+  <path d="M705 245 H640" fill="none" stroke="#c2410c" stroke-width="3" marker-end="url(#arrow-orange)"/>
+  <path d="M750 245 H825" fill="none" stroke="#1f6f6a" stroke-width="3" marker-end="url(#arrow-teal)"/>
+  <g font-family="ui-sans-serif, system-ui, sans-serif" text-anchor="middle">
+    <rect x="549" y="285" width="70" height="45" rx="9" fill="#f3e6d8" stroke="#c2410c" stroke-width="2"/>
+    <text x="584" y="307" fill="#c2410c" font-size="13" font-weight="700">VLamax</text>
+    <text x="584" y="325" fill="#1e2930" font-size="11">plus faible</text>
+    <rect x="834" y="275" width="70" height="50" rx="9" fill="#e7f0ed" stroke="#1f6f6a" stroke-width="2"/>
+    <text x="869" y="300" fill="#1f6f6a" font-size="13" font-weight="700">VO2max</text>
+    <text x="869" y="318" fill="#1e2930" font-size="11">similaire</text>
+    <text x="584" y="360" fill="#c2410c" font-size="12" font-weight="700">traction gauche plus faible</text>
+    <text x="869" y="360" fill="#1f6f6a" font-size="12">même traction à droite</text>
+    <text x="727" y="384" fill="#1f6f6a" font-size="13" font-weight="700">courbe plus à droite</text>
+  </g>
+
+  <!-- Graphique commun : la différence vient de l’équilibre, pas de la VO2max. -->
+  <rect x="28" y="416" width="924" height="340" rx="12" fill="#fffdf8" stroke="#e4ddd0"/>
+  <text x="48" y="446" fill="#1e2930" font-family="ui-sans-serif, system-ui, sans-serif" font-size="18" font-weight="700">Même VO2max, VLamax différent → positions de courbe différentes</text>
+  <g font-family="ui-sans-serif, system-ui, sans-serif" font-size="12">
+    <path d="M100 475 H135" stroke="#c2410c" stroke-width="4" stroke-linecap="round"/>
+    <text x="145" y="479" fill="#c2410c">sprinteur · VLamax élevé</text>
+    <path d="M390 475 H425" stroke="#1f6f6a" stroke-width="4" stroke-linecap="round"/>
+    <text x="435" y="479" fill="#1f6f6a">fond · VLamax plus faible</text>
+  </g>
+  <g stroke="#e4ddd0" stroke-width="1" stroke-dasharray="3 6">
+    <path d="M90 600 H650"/><path d="M90 550 H650"/>
+    <path d="M300 500 V690"/><path d="M450 500 V690"/>
+  </g>
+  <g fill="none" stroke="#1e2930" stroke-width="1.6" marker-end="url(#arrow-ink)">
+    <path d="M90 690 H650"/>
+    <path d="M90 690 V500"/>
+  </g>
+  <text x="370" y="725" text-anchor="middle" fill="#1e2930" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13">Vitesse de nage →</text>
+  <text x="42" y="595" text-anchor="middle" fill="#1e2930" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13" transform="rotate(-90 42 595)">Lactate sanguin (mmol/L) →</text>
+  <text x="104" y="647" fill="#5c6b73" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11">ligne de base</text>
+  <path d="M110 660 L300 660 C370 658 420 600 460 540 C480 520 490 515 500 505" fill="none" stroke="#c2410c" stroke-width="4" stroke-linecap="round"/>
+  <path d="M110 660 L450 660 C520 658 570 600 610 540 C630 520 640 515 650 505" fill="none" stroke="#1f6f6a" stroke-width="4" stroke-linecap="round"/>
+  <text x="365" y="630" fill="#c2410c" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="700">courbe du sprinteur</text>
+  <text x="565" y="630" fill="#1f6f6a" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="700">courbe du fond</text>
+
+  <g font-family="ui-sans-serif, system-ui, sans-serif">
+    <rect x="690" y="500" width="240" height="180" rx="10" fill="#efe6d6"/>
+    <text x="710" y="528" fill="#1e2930" font-size="14" font-weight="700">Pas de différence de VO2max</text>
+    <text x="710" y="554" fill="#1e2930" font-size="13">La VO2max est presque identique.</text>
+    <text x="710" y="576" fill="#1e2930" font-size="13">Le VLamax élevé du sprinteur</text>
+    <text x="710" y="598" fill="#1e2930" font-size="13">maintient la courbe à gauche.</text>
+    <text x="710" y="620" fill="#1e2930" font-size="13">La différence vient de l’équilibre</text>
+    <text x="710" y="642" fill="#1e2930" font-size="13">entre les deux capacités.</text>
+    <text x="710" y="664" fill="#5c6b73" font-size="12">Même traction droite ≠ même courbe.</text>
+  </g>
+
+  <rect x="28" y="776" width="924" height="44" rx="10" fill="#e7f0ed"/>
+  <text x="490" y="804" text-anchor="middle" fill="#1f6f6a" font-family="ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="700">Une même capacité aérobie ne donne pas la même courbe de lactate.</text>
+  <text x="36" y="846" fill="#5c6b73" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12">VLamax = capacité anaérobie/glycolytique · VO2max ≈ identique · VLamax plus élevé chez le sprinteur.</text>
+  <text x="36" y="866" fill="#5c6b73" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12">Schéma original de la comparaison citée · pas des données mesurées ni une reproduction de la fig. 41 d’Olbrecht.</text>
+</svg>
