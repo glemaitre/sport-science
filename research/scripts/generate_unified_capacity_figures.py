@@ -8,17 +8,20 @@ Run from the ``trainhard`` workspace environment (where ``trainhard`` is install
 
 from __future__ import annotations
 
+from dataclasses import dataclass, replace
 import json
 import math
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
 import numpy as np
+from scipy.optimize import least_squares
 from trainhard.analytics import (
     CpetStage,
     CpetTest,
     LactateStage,
     LactateStepTest,
+    ParameterEstimate,
     ThresholdPriors,
     calibrate_metabolic_model,
     compute_domain_work,
@@ -108,6 +111,242 @@ def _write_svg(path: Path, lines: list[str]) -> None:
     ET.fromstring(content.encode("utf-8"))
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(content, encoding="utf-8")
+
+
+def _tau_aero_meyer(cp_w: float, weight_kg: float | None, tau_override_s: float | None = None) -> float:
+    """Upgrade 4: Fitness-scaled Meyer (1988) RC-circuit aerobic time constant."""
+    if tau_override_s is not None and tau_override_s > 0:
+        return float(tau_override_s)
+    if weight_kg is None or weight_kg <= 0 or cp_w <= 0:
+        return 25.0
+    cp_rel = cp_w / weight_kg
+    return float(25.0 * ((4.2 / max(1.5, cp_rel)) ** 0.6))
+
+
+def _fuse_threshold_observations(
+    obs: list[tuple[float, float]],
+) -> tuple[float | None, float | None]:
+    """Upgrade 3: Inverse-variance fusion of modality-tagged threshold observations (value, rel_sd)."""
+    valid = [(val, val * rel_sd) for val, rel_sd in obs if val is not None and val > 0 and rel_sd > 0]
+    if not valid:
+        return None, None
+    prec = sum(1.0 / (sd * sd) for _, sd in valid)
+    mean = sum(val / (sd * sd) for val, sd in valid) / prec
+    return float(mean), float(math.sqrt(1.0 / prec))
+
+
+@dataclass(frozen=True)
+class EnhancedFitResult:
+    """Model 1 + 5 targeted test-integration upgrades (Research Note 01 v1.1)."""
+
+    calibration_level: int
+    cp: ParameterEstimate
+    w_prime_kj: ParameterEstimate
+    p_max: ParameterEstimate
+    endurance_decay_w: float
+    tau_aero_s: float
+    lt1: ParameterEstimate
+    lt2: ParameterEstimate
+    vo2_max_ml_min_kg: ParameterEstimate
+    vlamax_mmol_l_s: ParameterEstimate
+    fatmax: ParameterEstimate
+    cho_g_per_h_at_lt2: float
+    map_watts: float
+    p_vo2max_cpet_w: float | None
+
+
+def fit_enhanced_model_v1(
+    obs_t: np.ndarray,
+    obs_p: np.ndarray,
+    *,
+    weight_kg: float = 70.0,
+    t1_obs: list[tuple[float, float]] | None = None,
+    t2_obs: list[tuple[float, float]] | None = None,
+    lactate_test: LactateStepTest | None = None,
+    cpet_test: CpetTest | None = None,
+    tau_aero_override_s: float | None = None,
+) -> EnhancedFitResult:
+    """Fit Model 1 enhanced with all five test-integration upgrades.
+
+    1. CPET-derived pVO2max Gaussian prior on P_total(t_map) (constrains W' when 3-15 m data are sparse).
+    2. Lactate 15 s sprint power injected into the MMP curve fit (constrains P_max & short W').
+    3. Inverse-variance fusion of LT1/LT2 + VT1/VT2 with modality-specific SDs, preserving measured T1
+       when only CPET (no lactate step test) is supplied.
+    4. Fitness-scaled Meyer (1988) tau_aero (with optional direct CPET step-transition override).
+    5. Relaxed CP <-> MLSS/LT2 coupling (+-4% when severe-domain field efforts exist; Micheli et al. 2025).
+    """
+    durations = np.asarray(obs_t, dtype=np.float64).copy()
+    powers = np.asarray(obs_p, dtype=np.float64).copy()
+
+    # Upgrade 2: Inject standardized sprint power from LactateStepTest into MMP observations
+    if (
+        lactate_test is not None
+        and lactate_test.sprint_power_watts is not None
+        and lactate_test.sprint_power_watts > 0
+    ):
+        t_spr = float(lactate_test.sprint_duration_s or 15.0)
+        p_spr = float(lactate_test.sprint_power_watts)
+        # Keep the sprint if no equal-duration field observation beats it
+        match = np.where(np.abs(durations - t_spr) < 0.5)[0]
+        if match.size == 0:
+            durations = np.append(durations, t_spr)
+            powers = np.append(powers, p_spr)
+            order = np.argsort(durations)
+            durations, powers = durations[order], powers[order]
+        elif p_spr > powers[match[0]]:
+            powers[match[0]] = p_spr
+
+    # Upgrade 3: Inverse-variance fusion of LT1/VT1 and LT2/VT2 anchors
+    t1_fused, t1_sd = _fuse_threshold_observations(t1_obs or [])
+    t2_fused, t2_sd = _fuse_threshold_observations(t2_obs or [])
+
+    # Initial power-only baseline via trainhard
+    base_priors = (
+        ThresholdPriors(lt1_watts=t1_fused, lt2_watts=t2_fused)
+        if (t1_fused is not None or t2_fused is not None)
+        else None
+    )
+    base_prof = fit_capacity_model(durations, powers, weight_kg=weight_kg, thresholds=base_priors)
+
+    # Upgrade 5: Check whether strong severe-domain field points (3-15 min) exist
+    has_severe_field = bool(np.sum((durations >= 180.0) & (durations <= 900.0)) >= 2)
+    cp_prior_rel_sd = 0.040 if has_severe_field else 0.030
+
+    cp_target: float | None = t2_fused / 0.96 if t2_fused is not None else None
+    map_target: float | None = None
+    map_prior_rel_sd = 0.035
+    p_vo2max_cpet: float | None = None
+
+    metabolic = None
+    level = 2 if (t1_fused is not None or t2_fused is not None) else 1
+    if lactate_test is not None or cpet_test is not None:
+        metabolic = calibrate_metabolic_model(
+            weight_kg=weight_kg,
+            map_watts=base_prof.map_watts.value,
+            cp_watts=base_prof.cp.value,
+            vlamax_prior=base_prof.vlamax_mmol_l_s.value,
+            lactate_test=lactate_test,
+            cpet_test=cpet_test,
+        )
+        # Upgrade 1: Extract protocol-clean lab pVO2max from CPET stages + VO2max
+        if cpet_test is not None and cpet_test.vo2_max_ml_min is not None and len(cpet_test.stages) >= 2:
+            sp = np.array([s.power_watts for s in cpet_test.stages], dtype=float)
+            sv = np.array([s.vo2_ml_min for s in cpet_test.stages], dtype=float)
+            slope, intercept = np.polyfit(sp, sv, 1)
+            if slope > 1.0:
+                p_vo2max_cpet = float((cpet_test.vo2_max_ml_min - intercept) / slope)
+                map_target = p_vo2max_cpet
+        # Combine lab MLSS with any fused T2 anchor
+        if lactate_test is not None:
+            cp_target = metabolic.mlss_watts.value / 0.96
+            cp_prior_rel_sd = 0.040 if has_severe_field else 0.025
+        elif cp_target is None:
+            cp_target = metabolic.mlss_watts.value / 0.96
+            cp_prior_rel_sd = 0.040
+        level = 3
+
+    # Nonlinear TRF fit incorporating CP prior (Upgrade 5) + CPET pVO2max prior (Upgrade 1)
+    lower = np.array([60.0, 2000.0, 300.0, 0.0], dtype=float)
+    upper = np.array([600.0, 60000.0, 2500.0, 60.0], dtype=float)
+    x0 = np.array(
+        [
+            base_prof.cp.value,
+            base_prof.w_prime_kj.value * 1000.0,
+            base_prof.p_max.value,
+            base_prof.endurance_decay_w,
+        ],
+        dtype=float,
+    )
+    x0 = np.clip(x0, lower + 1e-6, upper - 1e-6)
+    t_map_anchor = 300.0
+
+    # Estimate curve relative noise scale from unpenalized fit first
+    def _curve_res(x: np.ndarray) -> np.ndarray:
+        pred = _ompd_curve(durations, cp=x[0], w_prime_j=x[1], p_max=x[2], endurance_decay_w=x[3])
+        return (pred - powers) / powers
+
+    r0 = least_squares(_curve_res, x0, bounds=(lower, upper), method="trf")
+    sigma_curve = max(0.025, float(np.sqrt(np.mean(r0.fun**2))))
+
+    def _full_res(x: np.ndarray) -> np.ndarray:
+        parts = [_curve_res(x) / sigma_curve]
+        if cp_target is not None:
+            parts.append(np.array([(x[0] - cp_target) / cp_target / cp_prior_rel_sd]))
+        if map_target is not None:
+            p_map_pred = float(
+                _ompd_curve(
+                    np.array([t_map_anchor]), cp=x[0], w_prime_j=x[1], p_max=x[2], endurance_decay_w=x[3]
+                )[0]
+            )
+            parts.append(np.array([(p_map_pred - map_target) / map_target / map_prior_rel_sd]))
+        return np.concatenate(parts)
+
+    res = least_squares(_full_res, x0, bounds=(lower, upper), method="trf", x_scale="jac")
+    cp_val, wp_j, pmax_val, decay_val = map(float, res.x)
+
+    # Exact Gauss-Newton posterior covariance: (J^T J)^+ since residuals are already z-scaled by sigma
+    jtj = res.jac.T @ res.jac
+    cov = np.linalg.pinv(jtj)
+    sds = np.sqrt(np.maximum(0.0, np.diag(cov)))
+    cp_sd, wp_sd_j, pmax_sd = float(sds[0]), float(sds[1]), float(sds[2])
+
+    tau_aero = _tau_aero_meyer(cp_val, weight_kg, tau_override_s=tau_aero_override_s)
+    map_val = float(
+        _ompd_curve(np.array([t_map_anchor]), cp=cp_val, w_prime_j=wp_j, p_max=pmax_val, endurance_decay_w=decay_val)[0]
+    )
+
+    # Assemble thresholds & metabolic readouts cleanly (Upgrade 3: preserve measured T1 if no lactate test)
+    if metabolic is not None:
+        vo2_est = metabolic.vo2_max_ml_min_kg
+        vla_est = metabolic.vlamax_mmol_l_s
+        if lactate_test is not None:
+            lt1_est = metabolic.lt1_watts
+            lt2_est = metabolic.mlss_watts
+        else:
+            lt1_est = (
+                ParameterEstimate(t1_fused, t1_sd, "measured")
+                if t1_fused is not None
+                else metabolic.lt1_watts
+            )
+            lt2_est = (
+                ParameterEstimate(t2_fused, t2_sd, "measured")
+                if t2_fused is not None
+                else metabolic.mlss_watts
+            )
+        fatmax_est = metabolic.fatmax_watts
+        cho_val = float(metabolic.cho_g_per_h_at_mlss)
+    else:
+        lt2_est = (
+            ParameterEstimate(t2_fused, t2_sd, "measured")
+            if t2_fused is not None
+            else ParameterEstimate(0.96 * cp_val, 0.96 * cp_sd, "derived")
+        )
+        lt1_est = (
+            ParameterEstimate(t1_fused, t1_sd, "measured")
+            if t1_fused is not None
+            else base_prof.lt1
+        )
+        vo2_est = base_prof.vo2_max_ml_min_kg
+        vla_est = base_prof.vlamax_mmol_l_s
+        fatmax_est = ParameterEstimate(0.85 * lt1_est.value, None, "derived")
+        cho_val = float(base_prof.cho_g_per_h_at_lt2 or 0.0)
+
+    return EnhancedFitResult(
+        calibration_level=level,
+        cp=ParameterEstimate(cp_val, cp_sd, "prior_guided" if cp_target else "power_fit"),
+        w_prime_kj=ParameterEstimate(wp_j / 1000.0, wp_sd_j / 1000.0, "prior_guided" if map_target else "power_fit"),
+        p_max=ParameterEstimate(pmax_val, pmax_sd, "power_fit"),
+        endurance_decay_w=decay_val,
+        tau_aero_s=tau_aero,
+        lt1=lt1_est,
+        lt2=lt2_est,
+        vo2_max_ml_min_kg=vo2_est,
+        vlamax_mmol_l_s=vla_est,
+        fatmax=fatmax_est,
+        cho_g_per_h_at_lt2=cho_val,
+        map_watts=map_val,
+        p_vo2max_cpet_w=p_vo2max_cpet,
+    )
 
 
 def _mader_thresholds(
@@ -413,6 +652,15 @@ def build_fig02_archetypes() -> dict[str, object]:
         obs_p = _ompd_curve(sample_t, **params)
         profile = fit_capacity_model(sample_t, obs_p, weight_kg=70.0)
         decomp = decompose_power_curve(profile, durations_s=plot_t)
+        tau_a = _tau_aero_meyer(profile.cp.value, 70.0)
+        # Recompute aerobic/alactic/lactic shares using fitness-scaled Meyer tau_aero (Upgrade 4)
+        fade_v = profile.endurance_decay_w * np.maximum(0.0, np.log(plot_t / 1800.0))
+        tot_v = np.array([pt_d.total_watts for pt_d in decomp])
+        aero_v = np.minimum(tot_v, np.maximum(0.0, profile.cp.value - fade_v) * (1.0 - np.exp(-plot_t / tau_a)))
+        an_v = np.maximum(0.0, tot_v - aero_v)
+        alac_v = an_v * np.exp(-plot_t / 10.0)
+        lac_v = an_v - alac_v
+
         summary[name] = {
             "p_max_w": round(profile.p_max.value, 1),
             "e_alac_kj": round(profile.e_alac_kj.value, 2),
@@ -420,6 +668,7 @@ def build_fig02_archetypes() -> dict[str, object]:
             "vlamax": round(profile.vlamax_mmol_l_s.value, 2),
             "cp_w": round(profile.cp.value, 1),
             "map_w": round(profile.map_watts.value, 1),
+            "tau_aero_s": round(tau_a, 1),
             "vo2max": round(profile.vo2_max_ml_min_kg.value, 1) if profile.vo2_max_ml_min_kg else None,
             "lt1_w": round(profile.lt1.value, 1),
             "lt2_w": round(profile.lt2.value, 1),
@@ -438,7 +687,7 @@ def build_fig02_archetypes() -> dict[str, object]:
         lines.append(
             f'  <text x="{px + 14}" y="{py + 41}" fill="{MUTED}" font-family="{MONO}" font-size="10">{_esc(sub)}</text>'
         )
-        sub2 = f"VLamax {profile.vlamax_mmol_l_s.value:.2f} · VO₂max {profile.vo2_max_ml_min_kg.value:.1f} mL/min/kg"
+        sub2 = f"τ_aero {tau_a:.1f} s · VLamax {profile.vlamax_mmol_l_s.value:.2f} · VO₂max {profile.vo2_max_ml_min_kg.value:.1f}"
         lines.append(
             f'  <text x="{px + 14}" y="{py + 56}" fill="{TEAL}" font-family="{MONO}" font-size="10">{_esc(sub2)}</text>'
         )
@@ -462,11 +711,11 @@ def build_fig02_archetypes() -> dict[str, object]:
                 f'  <text x="{xx:.1f}" y="{pb + 14}" text-anchor="middle" fill="{MUTED}" font-family="{SANS}" font-size="9.5">{lbl}</text>'
             )
 
-        xs = [x_of(pt_d.duration_s) for pt_d in decomp]
-        y_zero = [y_of(0.0)] * len(decomp)
-        y_aero = [y_of(pt_d.aerobic_watts) for pt_d in decomp]
-        y_lac = [y_of(pt_d.aerobic_watts + pt_d.lactic_watts) for pt_d in decomp]
-        y_tot = [y_of(min(y_max, pt_d.total_watts)) for pt_d in decomp]
+        xs = [x_of(float(t_d)) for t_d in plot_t]
+        y_zero = [y_of(0.0)] * len(plot_t)
+        y_aero = [y_of(float(v)) for v in aero_v]
+        y_lac = [y_of(float(a + l)) for a, l in zip(aero_v, lac_v)]
+        y_tot = [y_of(float(min(y_max, v))) for v in tot_v]
 
         lines.append(f'  <path d="{_band_path(xs, y_aero, y_zero)}" fill="{TEAL}" opacity="0.30" />')
         lines.append(f'  <path d="{_band_path(xs, y_lac, y_aero)}" fill="{PLUM}" opacity="0.30" />')
@@ -494,14 +743,14 @@ def build_fig02_archetypes() -> dict[str, object]:
 
 
 def build_fig03_calibration() -> dict[str, object]:
-    """Figure 3: Progressive Level 1 -> Level 2 -> Level 3 calibration on a noisy incomplete curve."""
-    W, H = 980, 450
+    """Figure 3: Progressive Level 1 -> Level 2 -> Level 3 calibration with all 5 Model 1 upgrades."""
+    W, H = 980, 470
     lines = _svg_header(
         W,
         H,
-        "Progressive calibration: Level 1 → Level 2 → Level 3",
-        "Noisy submaximal field curve (missing 10–30 min maximal efforts) progressively anchored with LT1/LT2 priors and Mader lab tests.",
-        "Two-panel figure comparing fitted curves with uncertainty bands and parameter error bars across Level 1 power-only, Level 2 threshold-anchored, and Level 3 lab-calibrated fits.",
+        "Progressive calibration: Level 1 → Level 2 → Level 3 (with test-integration upgrades)",
+        "Sparse noisy field curve (missing 3–30 min efforts & 15 s sprint) anchored by LT/VT fusion, CPET pVO₂max prior, and 15 s sprint.",
+        "Two-panel figure comparing fitted curves with uncertainty bands and 6-parameter error bars across Level 1 power-only, Level 2 fused LT/VT priors, and Level 3 enhanced lab calibration.",
     )
 
     weight_kg = 70.0
@@ -511,34 +760,38 @@ def build_fig03_calibration() -> dict[str, object]:
     true_mader = _mader_thresholds(true_vo2max, true_vlamax, weight_kg=weight_kg, ge=true_ge)
     true_mlss = true_mader["mlss_w"]
     true_lt1 = true_mader["lt1_w"]
+    # Realistic slight CP-MLSS separation (~10.3 W, Micheli et al. 2025)
     true_cp = true_mlss / 0.96
     true_wp = 18500.0
     true_pmax = 1160.0
     true_fade = 13.0
+    true_p_vo2max = true_mader["p_vo2max_w"]
 
-    # Noisy, incomplete field observations (submaximal gap around 10-30 min)
+    # Sparse noisy field observations: missing 15 s sprint AND missing 3-30 min maximal efforts!
     rng = np.random.default_rng(42)
-    obs_t = np.array([1, 5, 15, 30, 60, 180, 300, 480, 3600, 7200], dtype=float)
+    obs_t = np.array([1, 5, 30, 60, 120, 3600, 7200], dtype=float)
     truth_obs = _ompd_curve(
         obs_t, cp=true_cp, w_prime_j=true_wp, p_max=true_pmax, endurance_decay_w=true_fade
     )
     noise = rng.normal(0.0, 0.032, size=obs_t.size)
     obs_p = truth_obs * (1.0 + noise)
-    # Simulate slightly submaximal 1-2 h rides common in real training blocks
+    # Slightly submaximal 1-2 h rides common in real training blocks
     obs_p[-2:] *= 0.955
 
-    # Level 1: Power-only
-    prof1 = fit_capacity_model(obs_t, obs_p, weight_kg=weight_kg)
+    # Level 1: Power-only (enhanced v1 solver, no priors)
+    prof1 = fit_enhanced_model_v1(obs_t, obs_p, weight_kg=weight_kg)
 
-    # Level 2: + LT1/LT2 priors
-    prof2 = fit_capacity_model(
+    # Level 2: Inverse-variance fusion of Wearable VT1/VT2 (±5%) + Field/Blood LT1/LT2 (±3%)
+    # Simulating realistic slight wearable underestimation (Gouw et al., 2022) fused with blood thresholds
+    prof2 = fit_enhanced_model_v1(
         obs_t,
         obs_p,
         weight_kg=weight_kg,
-        thresholds=ThresholdPriors(lt1_watts=true_lt1, lt2_watts=true_mlss),
+        t1_obs=[(true_lt1, 0.03), (true_lt1 * 0.97, 0.05)],
+        t2_obs=[(true_mlss, 0.03), (true_mlss * 0.96, 0.05)],
     )
 
-    # Level 3: + CPET + 180 s Lactate Step Test + 15 s sprint
+    # Level 3: Enhanced Lab (+ CPET pVO2max prior on MAP + 15 s sprint injected into MMP + Lactate step)
     vo2_base = 350.0
     slope = 60.0 / (20.9 * true_ge)
     cpet_powers = [150.0, 200.0, 250.0, 300.0, 350.0]
@@ -554,93 +807,128 @@ def build_fig03_calibration() -> dict[str, object]:
     submax_r = np.minimum(1.0, vf / np.maximum(vo, 1e-9)) ** 2
     cum_ex = np.cumsum(np.maximum(0.0, vf - vo) * 180.0)
     la_vals = 1.0 + 2.2 * submax_r + 0.55 * cum_ex
+    true_15s_p = float(_ompd_curve(np.array([15.0]), cp=true_cp, w_prime_j=true_wp, p_max=true_pmax, endurance_decay_w=true_fade)[0])
     lactate = LactateStepTest(
         stages=tuple(
             LactateStage(power_watts=float(p), lactate_mmol_l=float(round(la, 2)), duration_s=180)
             for p, la in zip(la_powers, la_vals)
         ),
-        sprint_power_watts=1110.0,
+        sprint_power_watts=round(true_15s_p, 1),
         sprint_duration_s=15.0,
         sprint_delta_lactate_mmol_l=round(true_vlamax * (15.0 - 3.5), 2),
     )
-    prof3 = fit_capacity_model(
-        obs_t, obs_p, weight_kg=weight_kg, lactate_test=lactate, cpet_test=cpet
+    prof3 = fit_enhanced_model_v1(
+        obs_t,
+        obs_p,
+        weight_kg=weight_kg,
+        t1_obs=[(true_lt1, 0.03), (true_lt1 * 0.97, 0.05)],
+        t2_obs=[(true_mlss, 0.03), (true_mlss * 0.96, 0.05)],
+        lactate_test=lactate,
+        cpet_test=cpet,
+    )
+    # Also compute CPET-only Level 3 (preserving measured VT1/VT2 without lactate step test)
+    prof3_cpet_only = fit_enhanced_model_v1(
+        obs_t,
+        obs_p,
+        weight_kg=weight_kg,
+        t1_obs=[(true_lt1, 0.05)],
+        t2_obs=[(true_mlss, 0.05)],
+        cpet_test=cpet,
     )
 
-    # Left panel: Curve + CI ribbon (60 s .. 7200 s)
-    px, py, pw_box, ph_box = 28, 92, 470, 326
+    # Left panel: Curve + ±1 SD ribbon (15 s .. 7200 s)
+    px, py, pw_box, ph_box = 28, 92, 470, 346
     lines.append(
         f'  <rect x="{px}" y="{py}" width="{pw_box}" height="{ph_box}" rx="12" fill="{CARD}" stroke="{BORDER}" />'
     )
     lines.append(
-        f'  <text x="{px + 16}" y="{py + 25}" fill="{INK}" font-family="{SANS}" font-size="13.5" font-weight="700">Fitted curve &amp; uncertainty ribbon (1 min – 2 h)</text>'
+        f'  <text x="{px + 16}" y="{py + 25}" fill="{INK}" font-family="{SANS}" font-size="13.5" font-weight="700">Fitted curve &amp; uncertainty ribbon (15 s – 2 h)</text>'
     )
     pl, pr, pt, pb = px + 48, px + pw_box - 16, py + 44, py + ph_box - 50
     pw, ph = pr - pl, pb - pt
-    t_lo, t_hi = 60.0, 7200.0
-    y_lo, y_hi = 220.0, 620.0
+    t_lo, t_hi = 15.0, 7200.0
+    y_lo, y_hi = 210.0, 820.0
     x_of = lambda t: pl + (math.log(t) - math.log(t_lo)) / (math.log(t_hi) - math.log(t_lo)) * pw
     y_of = lambda p: pt + (y_hi - p) / (y_hi - y_lo) * ph
 
-    for yt in [250, 350, 450, 550]:
+    for yt in [250, 400, 550, 700, 800]:
         yy = y_of(yt)
         lines.append(f'  <line x1="{pl}" y1="{yy:.1f}" x2="{pr}" y2="{yy:.1f}" stroke="{GRID}" />')
         lines.append(
             f'  <text x="{pl - 6}" y="{yy + 3.5:.1f}" text-anchor="end" fill="{MUTED}" font-family="{MONO}" font-size="9.5">{yt}</text>'
         )
-    for xt, lbl in [(60, "1m"), (180, "3m"), (600, "10m"), (1800, "30m"), (7200, "2h")]:
+    for xt, lbl in [(15, "15s"), (60, "1m"), (300, "5m"), (1800, "30m"), (7200, "2h")]:
         xx = x_of(xt)
         lines.append(f'  <line x1="{xx:.1f}" y1="{pt}" x2="{xx:.1f}" y2="{pb}" stroke="{GRID}" />')
         lines.append(
             f'  <text x="{xx:.1f}" y="{pb + 14}" text-anchor="middle" fill="{MUTED}" font-family="{SANS}" font-size="9.5">{lbl}</text>'
         )
 
-    grid_t = np.geomspace(t_lo, t_hi, 70)
-    dec1 = decompose_power_curve(prof1, durations_s=grid_t)
-    dec2 = decompose_power_curve(prof2, durations_s=grid_t)
-    dec3 = decompose_power_curve(prof3, durations_s=grid_t)
+    grid_t = np.geomspace(t_lo, t_hi, 80)
     xs = [x_of(float(t)) for t in grid_t]
 
-    # Ribbons: L1 (wide amber), L3 (tight teal)
+    def curve_and_ci(pr_obj: EnhancedFitResult) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        mu = _ompd_curve(
+            grid_t,
+            cp=pr_obj.cp.value,
+            w_prime_j=pr_obj.w_prime_kj.value * 1000.0,
+            p_max=pr_obj.p_max.value,
+            endurance_decay_w=pr_obj.endurance_decay_w,
+        )
+        cp_sd = pr_obj.cp.stderr or 0.0
+        wp_sd = (pr_obj.w_prime_kj.stderr or 0.0) * 1000.0
+        sd = np.sqrt(cp_sd**2 + (wp_sd / np.maximum(grid_t, 15.0)) ** 2)
+        return mu, mu - sd, mu + sd
+
+    mu1, lo1, hi1 = curve_and_ci(prof1)
+    mu2, _, _ = curve_and_ci(prof2)
+    mu3, lo3, hi3 = curve_and_ci(prof3)
+
     lines.append(
-        f'  <path d="{_band_path(xs, [y_of(min(y_hi, d.ci_high_watts)) for d in dec1], [y_of(max(y_lo, d.ci_low_watts)) for d in dec1])}" fill="{AMBER}" opacity="0.20" />'
+        f'  <path d="{_band_path(xs, [y_of(float(min(y_hi, v))) for v in hi1], [y_of(float(max(y_lo, v))) for v in lo1])}" fill="{AMBER}" opacity="0.18" />'
     )
     lines.append(
-        f'  <path d="{_band_path(xs, [y_of(min(y_hi, d.ci_high_watts)) for d in dec3], [y_of(max(y_lo, d.ci_low_watts)) for d in dec3])}" fill="{TEAL}" opacity="0.24" />'
+        f'  <path d="{_band_path(xs, [y_of(float(min(y_hi, v))) for v in hi3], [y_of(float(max(y_lo, v))) for v in lo3])}" fill="{TEAL}" opacity="0.24" />'
     )
     truth_y = _ompd_curve(grid_t, cp=true_cp, w_prime_j=true_wp, p_max=true_pmax, endurance_decay_w=true_fade)
     lines.append(
         f'  <path d="{_polyline(xs, [y_of(float(min(y_hi, p))) for p in truth_y])}" fill="none" stroke="{INK}" stroke-width="1.8" stroke-dasharray="5 3" />'
     )
     lines.append(
-        f'  <path d="{_polyline(xs, [y_of(min(y_hi, d.total_watts)) for d in dec1])}" fill="none" stroke="{AMBER}" stroke-width="1.8" />'
+        f'  <path d="{_polyline(xs, [y_of(float(min(y_hi, v))) for v in mu1])}" fill="none" stroke="{AMBER}" stroke-width="1.8" />'
     )
     lines.append(
-        f'  <path d="{_polyline(xs, [y_of(min(y_hi, d.total_watts)) for d in dec2])}" fill="none" stroke="{PLUM}" stroke-width="1.8" />'
+        f'  <path d="{_polyline(xs, [y_of(float(min(y_hi, v))) for v in mu2])}" fill="none" stroke="{PLUM}" stroke-width="1.8" />'
     )
     lines.append(
-        f'  <path d="{_polyline(xs, [y_of(min(y_hi, d.total_watts)) for d in dec3])}" fill="none" stroke="{TEAL}" stroke-width="2.2" />'
+        f'  <path d="{_polyline(xs, [y_of(float(min(y_hi, v))) for v in mu3])}" fill="none" stroke="{TEAL}" stroke-width="2.2" />'
     )
+    # Field points (orange dots) + Lab 15s sprint & CPET pVO2max anchors (teal diamonds)
     for t_o, p_o in zip(obs_t, obs_p):
         if t_lo <= t_o <= t_hi:
             lines.append(
                 f'  <circle cx="{x_of(float(t_o)):.1f}" cy="{y_of(float(min(y_hi, p_o))):.1f}" r="3.6" fill="{ATP}" stroke="{CARD}" stroke-width="1" />'
             )
+    for t_lab, p_lab in [(15.0, true_15s_p), (300.0, true_p_vo2max)]:
+        cx_l, cy_l = x_of(t_lab), y_of(p_lab)
+        lines.append(
+            f'  <polygon points="{cx_l:.1f},{cy_l-5:.1f} {cx_l+5:.1f},{cy_l:.1f} {cx_l:.1f},{cy_l+5:.1f} {cx_l-5:.1f},{cy_l:.1f}" fill="{TEAL}" stroke="{CARD}" stroke-width="1.2" />'
+        )
 
     lx, ly = px + 16, py + ph_box - 14
     for lbl, col, dash in [
         ("Truth", INK, "5 3"),
-        ("L1 Power-only", AMBER, ""),
-        ("L2 Priors", PLUM, ""),
-        ("L3 Lab", TEAL, ""),
+        ("L1 Power", AMBER, ""),
+        ("L2 LT+VT", PLUM, ""),
+        ("L3 Lab+", TEAL, ""),
     ]:
         da = f' stroke-dasharray="{dash}"' if dash else ""
         lines.append(f'  <line x1="{lx}" y1="{ly - 4}" x2="{lx + 14}" y2="{ly - 4}" stroke="{col}" stroke-width="2.2"{da} />')
         lines.append(f'  <text x="{lx + 18}" y="{ly}" fill="{INK}" font-family="{SANS}" font-size="10.5">{lbl}</text>')
-        lx += 110
+        lx += 108
 
-    # Right panel: Parameter recovery with ±stderr error bars
-    rx, ry, rw, rh = 514, 92, 438, 326
+    # Right panel: 6-parameter recovery with ±1 SD error bars (now includes W'!)
+    rx, ry, rw, rh = 514, 92, 438, 346
     lines.append(
         f'  <rect x="{rx}" y="{ry}" width="{rw}" height="{rh}" rx="12" fill="{CARD}" stroke="{BORDER}" />'
     )
@@ -648,19 +936,20 @@ def build_fig03_calibration() -> dict[str, object]:
         f'  <text x="{rx + 16}" y="{ry + 25}" fill="{INK}" font-family="{SANS}" font-size="13.5" font-weight="700">Parameter recovery &amp; ±1 SD uncertainty</text>'
     )
     lines.append(
-        f'  <text x="{rx + 16}" y="{ry + 42}" fill="{MUTED}" font-family="{SANS}" font-size="11">Relative error vs. ground truth (dashed vertical line = 0% error)</text>'
+        f'  <text x="{rx + 16}" y="{ry + 42}" fill="{MUTED}" font-family="{SANS}" font-size="11">Relative error vs. truth · CPET pVO₂max &amp; 15 s sprint tighten W′</text>'
     )
 
     metrics = [
         ("CP (W)", true_cp, prof1.cp, prof2.cp, prof3.cp),
-        ("LT2 / MLSS (W)", true_mlss, prof1.lt2, prof2.lt2, prof3.lt2),
+        ("W′ (kJ)", true_wp / 1000.0, prof1.w_prime_kj, prof2.w_prime_kj, prof3.w_prime_kj),
+        ("LT2 / MLSS", true_mlss, prof1.lt2, prof2.lt2, prof3.lt2),
         ("LT1 (W)", true_lt1, prof1.lt1, prof2.lt1, prof3.lt1),
         ("VO₂max", true_vo2max, prof1.vo2_max_ml_min_kg, prof2.vo2_max_ml_min_kg, prof3.vo2_max_ml_min_kg),
         ("VLamax", true_vlamax, prof1.vlamax_mmol_l_s, prof2.vlamax_mmol_l_s, prof3.vlamax_mmol_l_s),
     ]
-    bar_l, bar_r = rx + 126, rx + rw - 24
+    bar_l, bar_r = rx + 114, rx + rw - 22
     x_err = lambda pct: bar_l + (max(-35.0, min(35.0, pct)) + 35.0) / 70.0 * (bar_r - bar_l)
-    top_y, bot_y = ry + 62, ry + rh - 38
+    top_y, bot_y = ry + 60, ry + rh - 36
     for tick in [-30, -15, 0, 15, 30]:
         xx = x_err(tick)
         col = INK if tick == 0 else GRID
@@ -674,39 +963,33 @@ def build_fig03_calibration() -> dict[str, object]:
     for i, (mlabel, truth_v, e1, e2, e3) in enumerate(metrics):
         cy = top_y + (i + 0.5) * row_step
         lines.append(
-            f'  <text x="{bar_l - 10}" y="{cy + 4:.1f}" text-anchor="end" fill="{INK}" font-family="{SANS}" font-size="11.5" font-weight="600">{_esc(mlabel)}</text>'
+            f'  <text x="{bar_l - 10}" y="{cy + 4:.1f}" text-anchor="end" fill="{INK}" font-family="{SANS}" font-size="11.2" font-weight="600">{_esc(mlabel)}</text>'
         )
         for j, (est, col) in enumerate([(e1, AMBER), (e2, PLUM), (e3, TEAL)]):
             assert est is not None
-            yy = cy + (j - 1) * 10
+            yy = cy + (j - 1) * 9
             pct = (est.value - truth_v) / truth_v * 100.0
             sd_pct = ((est.stderr or 0.0) / truth_v) * 100.0
             x_lo, x_hi = x_err(pct - sd_pct), x_err(pct + sd_pct)
             lines.append(f'  <line x1="{x_lo:.1f}" y1="{yy:.1f}" x2="{x_hi:.1f}" y2="{yy:.1f}" stroke="{col}" stroke-width="2" />')
-            lines.append(f'  <circle cx="{x_err(pct):.1f}" cy="{yy:.1f}" r="3.4" fill="{col}" />')
+            lines.append(f'  <circle cx="{x_err(pct):.1f}" cy="{yy:.1f}" r="3.2" fill="{col}" />')
 
     lines.append("</svg>")
     _write_svg(FIGURES_DIR / "fig03-progressive-calibration.svg", lines)
 
-    def pack(p):
+    def pack(p: EnhancedFitResult) -> dict[str, object]:
         return {
             "level": p.calibration_level,
             "cp": [round(p.cp.value, 1), round(p.cp.stderr or 0.0, 1)],
-            "w_prime_kj": [round(p.w_prime_kj.value, 1), round(p.w_prime_kj.stderr or 0.0, 1)],
+            "w_prime_kj": [round(p.w_prime_kj.value, 2), round(p.w_prime_kj.stderr or 0.0, 2)],
+            "p_max": [round(p.p_max.value, 1), round(p.p_max.stderr or 0.0, 1)],
+            "tau_aero_s": round(p.tau_aero_s, 1),
             "lt1": [round(p.lt1.value, 1), round(p.lt1.stderr or 0.0, 1)],
             "lt2": [round(p.lt2.value, 1), round(p.lt2.stderr or 0.0, 1)],
-            "vo2max": [
-                round(p.vo2_max_ml_min_kg.value, 1),
-                round(p.vo2_max_ml_min_kg.stderr or 0.0, 1),
-            ]
-            if p.vo2_max_ml_min_kg
-            else None,
-            "vlamax": [
-                round(p.vlamax_mmol_l_s.value, 3),
-                round(p.vlamax_mmol_l_s.stderr or 0.0, 3),
-            ],
-            "fatmax": [round(p.fatmax.value, 1), round(p.fatmax.stderr or 0.0, 1)],
-            "cho_g_h": round(p.cho_g_per_h_at_lt2 or 0.0, 1),
+            "vo2max": [round(p.vo2_max_ml_min_kg.value, 1), round(p.vo2_max_ml_min_kg.stderr or 0.0, 1)],
+            "vlamax": [round(p.vlamax_mmol_l_s.value, 3), round(p.vlamax_mmol_l_s.stderr or 0.0, 3)],
+            "cho_g_h": round(p.cho_g_per_h_at_lt2, 1),
+            "p_vo2max_cpet_w": round(p.p_vo2max_cpet_w, 1) if p.p_vo2max_cpet_w is not None else None,
         }
 
     return {
@@ -714,15 +997,18 @@ def build_fig03_calibration() -> dict[str, object]:
             "cp_w": round(true_cp, 1),
             "mlss_w": round(true_mlss, 1),
             "lt1_w": round(true_lt1, 1),
+            "p_vo2max_w": round(true_p_vo2max, 1),
             "vo2max": true_vo2max,
             "vlamax": true_vlamax,
             "ge": true_ge,
             "w_prime_kj": round(true_wp / 1000.0, 1),
+            "p_15s_w": round(true_15s_p, 1),
             "fatmax_w": true_mader["fatmax_w"],
         },
         "level1": pack(prof1),
         "level2": pack(prof2),
         "level3": pack(prof3),
+        "level3_cpet_only": pack(prof3_cpet_only),
     }
 
 
@@ -911,6 +1197,13 @@ def main() -> None:
         "fig03_calibration": build_fig03_calibration(),
         "fig04_durability_race": build_fig04_durability_and_wprime(),
     }
+    # Invariant self-checks for the 5 Model 1 test-integration upgrades
+    arch = report["fig02_archetypes"]
+    assert arch["Sprinter"]["tau_aero_s"] > arch["All-rounder"]["tau_aero_s"] > arch["Climber / Diesel"]["tau_aero_s"]
+    cal = report["fig03_calibration"]
+    assert cal["level3"]["cp"][1] < cal["level2"]["cp"][1] < cal["level1"]["cp"][1]
+    assert cal["level3"]["w_prime_kj"][1] < cal["level2"]["w_prime_kj"][1] < cal["level1"]["w_prime_kj"][1]
+    assert abs(cal["level3_cpet_only"]["lt1"][0] - cal["truth"]["lt1_w"]) < 1.0
     print(json.dumps(report, indent=2))
 
 

@@ -1,0 +1,67 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 560" role="img" aria-labelledby="title desc">
+  <title id="title">Figure 4 · Continuous Ventilation Domain Drift &amp; 3-Domain Load vs. TSS</title>
+  <desc id="desc">Two-panel figure showing live minute ventilation crossing VT1 during a constant-power endurance ride, and comparing Coggan TSS against three-domain physiological load across three iso-TSS workouts.</desc>
+  <rect width="980" height="560" rx="18" fill="#f7f4ee" />
+  <text x="36" y="42" fill="#1e2930" font-family="Palatino, Georgia, serif" font-size="24">Figure 4 · Continuous Ventilation Domain Drift &amp; 3-Domain Load vs. TSS</text>
+  <text x="36" y="66" fill="#5c6b73" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="13.5">Left: constant 210 W 'Zone 2' ride crossing VT1 under heat/fatigue · Right: three iso-TSS (~115) workouts with distinct domain profiles</text>
+  <rect x="28" y="88" width="472" height="416" rx="12" fill="#fffdf8" stroke="#e4ddd0" />
+  <text x="44" y="114" fill="#1e2930" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="13.5" font-weight="700">(a) Constant 210 W ride: static power vs. live VE</text>
+  <text x="44" y="131" fill="#5c6b73" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="11">Power stays below fresh LT1 (220 W), but VE crosses VT1 at ~84 min</text>
+  <rect x="82" y="154" width="396" height="150.1" fill="#c2410c" fill-opacity="0.09"/>
+  <rect x="82" y="304.1" width="396" height="115.9" fill="#1f6f6a" fill-opacity="0.07"/>
+  <line x1="82" y1="390.4" x2="478" y2="390.4" stroke="#e8e2d6" stroke-dasharray="3 4"/>
+  <text x="74" y="394.4" text-anchor="end" fill="#5c6b73" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="10">50</text>
+  <line x1="82" y1="331.3" x2="478" y2="331.3" stroke="#e8e2d6" stroke-dasharray="3 4"/>
+  <text x="74" y="335.3" text-anchor="end" fill="#5c6b73" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="10">60</text>
+  <line x1="82" y1="272.2" x2="478" y2="272.2" stroke="#e8e2d6" stroke-dasharray="3 4"/>
+  <text x="74" y="276.2" text-anchor="end" fill="#5c6b73" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="10">70</text>
+  <line x1="82" y1="213.1" x2="478" y2="213.1" stroke="#e8e2d6" stroke-dasharray="3 4"/>
+  <text x="74" y="217.1" text-anchor="end" fill="#5c6b73" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="10">80</text>
+  <line x1="82" y1="154.0" x2="478" y2="154.0" stroke="#e8e2d6" stroke-dasharray="3 4"/>
+  <text x="74" y="158.0" text-anchor="end" fill="#5c6b73" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="10">90</text>
+  <line x1="82" y1="304.1" x2="478" y2="304.1" stroke="#c2410c" stroke-width="1.6" stroke-dasharray="6 4"/>
+  <text x="88" y="298.1" fill="#c2410c" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="10.5" font-weight="700">VT1 ceiling (64.6 L/min) → Heavy domain</text>
+  <line x1="82" y1="317.7" x2="478" y2="317.7" stroke="#475569" stroke-width="1.5" stroke-dasharray="4 4"/>
+  <text x="474" y="330.7" text-anchor="end" fill="#475569" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="10">Fresh VE @ 210 W (62.3 L/min)</text>
+  <path d="M82.0,317.7 L83.9,317.6 L85.8,317.4 L87.7,317.3 L89.5,317.1 L91.4,317.0 L93.3,316.8 L95.2,316.7 L97.1,316.5 L99.0,316.3 L100.9,316.2 L102.7,316.0 L104.6,315.9 L106.5,315.7 L108.4,315.6 L110.3,315.4 L112.2,315.2 L114.1,315.1 L115.9,314.9 L117.8,314.8 L119.7,314.6 L121.6,314.5 L123.5,314.3 L125.4,314.1 L127.3,314.0 L129.1,313.8 L131.0,313.7 L132.9,313.5 L134.8,313.3 L136.7,313.2 L138.6,313.0 L140.5,312.9 L142.3,312.7 L144.2,312.5 L146.1,312.4 L148.0,312.2 L149.9,312.1 L151.8,311.9 L153.7,311.7 L155.5,311.6 L157.4,311.4 L159.3,311.3 L161.2,311.1 L163.1,310.9 L165.0,310.8 L166.9,310.6 L168.7,310.4 L170.6,310.3 L172.5,310.1 L174.4,310.0 L176.3,309.8 L178.2,309.6 L180.1,309.5 L182.0,309.3 L183.8,309.1 L185.7,309.0 L187.6,308.8 L189.5,308.6 L191.4,308.5 L193.3,308.3 L195.2,308.1 L197.0,308.0 L198.9,307.8 L200.8,307.7 L202.7,307.5 L204.6,307.3 L206.5,307.2 L208.4,307.0 L210.2,306.8 L212.1,306.7 L214.0,306.5 L215.9,306.3 L217.8,306.2 L219.7,306.0 L221.6,305.8 L223.4,305.6 L225.3,305.5 L227.2,305.3 L229.1,305.1 L231.0,305.0 L232.9,304.8 L234.8,304.6 L236.6,304.5 L238.5,304.3 L240.4,304.1 L242.3,303.5 L244.2,302.9 L246.1,302.3 L248.0,301.7 L249.8,301.2 L251.7,300.6 L253.6,300.0 L255.5,299.4 L257.4,298.8 L259.3,298.2 L261.2,297.6 L263.0,297.0 L264.9,296.4 L266.8,295.9 L268.7,295.3 L270.6,294.7 L272.5,294.1 L274.4,293.5 L276.2,292.9 L278.1,292.3 L280.0,291.7 L281.9,291.1 L283.8,290.5 L285.7,289.9 L287.6,289.3 L289.4,288.7 L291.3,288.1 L293.2,287.5 L295.1,286.9 L297.0,286.3 L298.9,285.7 L300.8,285.1 L302.6,284.5 L304.5,283.9 L306.4,283.3 L308.3,282.7 L310.2,282.4 L312.1,282.2 L314.0,281.9 L315.8,281.7 L317.7,281.4 L319.6,281.1 L321.5,280.9 L323.4,280.6 L325.3,280.3 L327.2,280.1 L329.0,279.8 L330.9,279.6 L332.8,279.3 L334.7,279.0 L336.6,278.8 L338.5,278.5 L340.4,278.2 L342.2,278.0 L344.1,277.7 L346.0,277.5 L347.9,277.2 L349.8,276.9 L351.7,276.7 L353.6,276.4 L355.5,276.1 L357.3,275.9 L359.2,275.6 L361.1,275.4 L363.0,275.1 L364.9,274.8 L366.8,274.6 L368.7,274.3 L370.5,274.0 L372.4,273.8 L374.3,273.5 L376.2,273.3 L378.1,273.0 L380.0,272.7 L381.9,272.5 L383.7,272.2 L385.6,272.0 L387.5,271.7 L389.4,271.4 L391.3,271.2 L393.2,270.9 L395.1,270.6 L396.9,270.4 L398.8,270.1 L400.7,269.7 L402.6,269.4 L404.5,269.0 L406.4,268.6 L408.3,268.1 L410.1,267.7 L412.0,267.2 L413.9,266.6 L415.8,266.1 L417.7,265.5 L419.6,264.9 L421.5,264.2 L423.3,263.5 L425.2,262.8 L427.1,262.1 L429.0,261.3 L430.9,260.5 L432.8,259.7 L434.7,258.8 L436.5,257.9 L438.4,256.9 L440.3,256.0 L442.2,255.0 L444.1,253.9 L446.0,252.8 L447.9,251.7 L449.7,250.5 L451.6,249.3 L453.5,248.0 L455.4,246.7 L457.3,245.4 L459.2,244.0 L461.1,242.6 L462.9,241.1 L464.8,239.6 L466.7,238.0 L468.6,236.4 L470.5,234.7 L472.4,232.9 L474.3,231.1 L476.1,229.3" fill="none" stroke="#1f6f6a" stroke-width="2.8"/>
+  <circle cx="240.3" cy="304.1" r="5.5" fill="#c2410c" stroke="#fffdf8" stroke-width="2"/>
+  <line x1="82" y1="420" x2="478" y2="420" stroke="#1e2930" stroke-width="1.1"/>
+  <line x1="82" y1="154" x2="82" y2="420" stroke="#1e2930" stroke-width="1.1"/>
+  <text x="82.0" y="436" text-anchor="middle" fill="#5c6b73" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="10">0h</text>
+  <text x="195.2" y="436" text-anchor="middle" fill="#5c6b73" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="10">1h</text>
+  <text x="308.3" y="436" text-anchor="middle" fill="#5c6b73" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="10">2h</text>
+  <text x="421.5" y="436" text-anchor="middle" fill="#5c6b73" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="10">3h</text>
+  <text x="478.0" y="436" text-anchor="middle" fill="#5c6b73" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="10">3.5h</text>
+  <text x="44" y="287.0" text-anchor="middle" fill="#1e2930" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="10.5" transform="rotate(-90 44 287.0)">Minute ventilation VE (L/min)</text>
+  <rect x="44" y="452" width="440" height="38" rx="8" fill="#f7f4ee" stroke="#e4ddd0"/>
+  <text x="264" y="468" text-anchor="middle" fill="#1e2930" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="11" font-weight="700">Static Power says: 0 min Heavy · Live VE reveals: 126 min Heavy</text>
+  <text x="264" y="483" text-anchor="middle" fill="#5c6b73" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="10">VE:Power decoupling rises +24.5% from start to finish</text>
+  <rect x="516" y="88" width="436" height="416" rx="12" fill="#fffdf8" stroke="#e4ddd0" />
+  <text x="532" y="114" fill="#1e2930" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="13.5" font-weight="700">(b) Three iso-TSS rides (~115 TSS) vs. 3-Domain Load</text>
+  <text x="532" y="131" fill="#5c6b73" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="11">Coggan TSS sees identical load; 3-domain channels separate adaptation</text>
+  <text x="536" y="166" fill="#1e2930" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12" font-weight="700">Long Easy Base (2.3 h)</text>
+  <text x="928" y="166" text-anchor="end" fill="#475569" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700">Coggan TSS = 115</text>
+  <rect x="536" y="176" width="392" height="30" rx="5" fill="#f7f4ee" stroke="#e4ddd0"/>
+  <rect x="536.0" y="176" width="230.2" height="30" rx="4" fill="#1f6f6a" fill-opacity="0.35" stroke="#1f6f6a"/>
+  <text x="536" y="222" fill="#5c6b73" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="10">Mod: 138m (138u) · Heavy: 0m (0u) · Severe: 0m (0u) · Total = 138u</text>
+  <text x="536" y="264" fill="#1e2930" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12" font-weight="700">Heavy Tempo Block (1.63 h)</text>
+  <text x="928" y="264" text-anchor="end" fill="#475569" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700">Coggan TSS = 114</text>
+  <rect x="536" y="274" width="392" height="30" rx="5" fill="#f7f4ee" stroke="#e4ddd0"/>
+  <rect x="536.0" y="274" width="50.0" height="30" rx="4" fill="#1f6f6a" fill-opacity="0.35" stroke="#1f6f6a"/>
+  <rect x="586.0" y="274" width="283.6" height="30" rx="4" fill="#c2410c" fill-opacity="0.35" stroke="#c2410c"/>
+  <text x="536" y="320" fill="#5c6b73" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="10">Mod: 30m (30u) · Heavy: 68m (170u) · Severe: 0m (0u) · Total = 200u</text>
+  <text x="536" y="362" fill="#1e2930" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12" font-weight="700">6×5 min VO2max (1.4 h)</text>
+  <text x="928" y="362" text-anchor="end" fill="#475569" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700">Coggan TSS = 115</text>
+  <rect x="536" y="372" width="392" height="30" rx="5" fill="#f7f4ee" stroke="#e4ddd0"/>
+  <rect x="536.0" y="372" width="91.7" height="30" rx="4" fill="#1f6f6a" fill-opacity="0.35" stroke="#1f6f6a"/>
+  <rect x="627.7" y="372" width="300.3" height="30" rx="4" fill="#b91c1c" fill-opacity="0.35" stroke="#b91c1c"/>
+  <text x="536" y="418" fill="#5c6b73" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="10">Mod: 55m (55u) · Heavy: 0m (0u) · Severe: 30m (180u) · Total = 235u</text>
+  <g font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="10.5">
+    <rect x="536" y="466" width="12" height="12" rx="2" fill="#1f6f6a" fill-opacity="0.4" stroke="#1f6f6a"/><text x="554" y="476" fill="#1e2930">Moderate (1×)</text>
+    <rect x="656" y="466" width="12" height="12" rx="2" fill="#c2410c" fill-opacity="0.4" stroke="#c2410c"/><text x="674" y="476" fill="#1e2930">Heavy (2.5×)</text>
+    <rect x="772" y="466" width="12" height="12" rx="2" fill="#b91c1c" fill-opacity="0.4" stroke="#b91c1c"/><text x="790" y="476" fill="#1e2930">Severe (6×)</text>
+  </g>
+  <rect x="28" y="518" width="924" height="30" rx="8" fill="#e7f0ed" />
+  <text x="490" y="537" text-anchor="middle" fill="#1f6f6a" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="700">Continuous VE exposes hidden domain drift during easy rides, while 3-domain load separates workouts that Coggan TSS treats as identical.</text>
+</svg>

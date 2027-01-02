@@ -65,8 +65,9 @@ Because $W'_{\text{eff}}(t)/t$ is strictly decreasing in $t$ and $\ln(t / T_{\te
 
 To visualize and profile energy-system contributions without breaking monotonicity or inflating $P_{\max}$, $P_{\text{total}}(t)$ is partitioned into three non-negative components satisfying $P_{\text{aero}}(t) + P_{\text{lac}}(t) + P_{\text{alac}}(t) \equiv P_{\text{total}}(t)$:
 
-1. **Aerobic contribution ($P_{\text{aero}}$):** ramps with primary $\dot{V}\text{O}_2$ kinetics ($\tau_{\text{aero}} = 25\text{ s}$) toward the faded aerobic ceiling:
+1. **Aerobic contribution ($P_{\text{aero}}$):** ramps with fitness-scaled primary $\dot{V}\text{O}_2$ kinetics ($\tau_{\text{aero}} = 25.0\,(4.2 / \text{CP}_{\text{rel}})^{0.6}\text{ s}$, grounded in Meyer's 1988 RC-circuit model of mitochondrial respiration, with optional direct CPET step-transition override) toward the faded aerobic ceiling:
    $$P_{\text{aero}}(t) = \min\!\left(P_{\text{total}}(t),\; \max\!\left(0,\; \text{CP} - A \max\!\left(0, \ln\!\frac{t}{T_{\text{CP}\max}}\right)\right)\!\left(1 - e^{-t/\tau_{\text{aero}}}\right)\right)$$
+   This replaces a single universal `25 s` constant—differentiating a 3.6 W/kg sprinter ($\tau_{\text{aero}} \approx 27.2\text{ s}$) from a 4.7 W/kg climber ($\tau_{\text{aero}} \approx 23.3\text{ s}$).
 2. **Total anaerobic remainder ($P_{\text{an}}$):** $P_{\text{an}}(t) = \max\!\left(0,\; P_{\text{total}}(t) - P_{\text{aero}}(t)\right)$, approaching $P_{\max}$ as $t \to 0^+$ and $W'/t$ in the severe domain ($2\text{–}20\text{ min}$).
 3. **Alactic vs. Lactic split:** phosphagen dominance decays rapidly with $\tau_{\text{alac}} = 10\text{ s}$:
    $$P_{\text{alac}}(t) = P_{\text{an}}(t)\,e^{-t/\tau_{\text{alac}}}, \qquad P_{\text{lac}}(t) = P_{\text{an}}(t) - P_{\text{alac}}(t)$$
@@ -128,15 +129,21 @@ and fitted via bounded nonlinear least squares over $(\text{VLamax}, \text{La}_{
 
 ---
 
-### 2.3 Progressive Calibration Levels and Uncertainty Quantification
+### 2.3 Progressive Calibration Levels, Multi-Test Integration, and Uncertainty Quantification
 
-The solver minimizes relative curve residuals $r_i(\theta) = (P_{\text{total}}(t_i; \theta) - P_{\text{obs},i}) / P_{\text{obs},i}$ using trust-region reflective least squares (`scipy.optimize.least_squares(..., method="trf")`), augmenting the objective according to the highest data tier present:
+The solver minimizes relative curve residuals $r_i(\theta) = (P_{\text{total}}(t_i; \theta) - P_{\text{obs},i}) / P_{\text{obs},i}$ using trust-region reflective least squares (`scipy.optimize.least_squares(..., method="trf")`), augmented by **five targeted test-integration upgrades** so field thresholds, wearable ventilation (`VT1`/`VT2`), lactate step/sprint tests, and CPET each constrain the specific parameters they physically identify:
+
+1. **CPET `pVO2max` prior on `MAP`:** When CPET submaximal stages and $\dot{V}\text{O}_{2\max}$ are provided, linear stage regression yields lab $p\dot{V}\text{O}_{2\max} = (\dot{V}\text{O}_{2\max} - \dot{V}\text{O}_{2,\text{base}}) / k_{\text{O}_2}$ and appends a Gaussian residual on $P_{\text{total}}(300\text{ s}) \approx p\dot{V}\text{O}_{2\max}$ ($\sigma_{\text{rel}} = 3.5\%$). Because $p\dot{V}\text{O}_{2\max} - \text{CP} \approx W'/300\text{ s}$, this directly constrains **$W'$** even when 3–15 min field efforts are missing.
+2. **Sprint-power injection from the lactate sprint test:** When a 15–20 s `VLamax` sprint reports mechanical `sprint_power_watts`, `(sprint_duration_s, sprint_power_watts)` is injected into the MMP observations (when no higher field record exists at that duration), anchoring **$P_{\max}$ and short-duration $W'$**.
+3. **Inverse-variance fusion of `LT1`/`LT2` and `VT1`/`VT2`:** Rather than dropping ventilatory thresholds whenever blood lactate thresholds exist, all available $T_1$ and $T_2$ observations are fused by inverse-variance weighting using modality-specific uncertainties (blood lactate `±3.0%`, lab CPET ventilatory `±3.5%`, wearable ventilation strap such as Tymewear `±5.0%`). At Level 3 without a lactate step test (CPET-only), measured `LT1`/`VT1` anchors are preserved rather than overwritten by default Mader estimates.
+4. **Fitness-scaled $\tau_{\text{aero}}$:** Scales oxidative turn-on with $\text{CP}/\text{kg}$ via Meyer (1988) instead of fixing `25 s` for all riders.
+5. **Relaxed `CP ↔ MLSS` coupling:** When strong severe-domain field efforts (`≥ 2` points in `3–15 min`) are present, the $\text{CP} \leftrightarrow \text{MLSS}/0.96$ prior widens to $\sigma_{\text{rel}} = 4.0\%$ (vs. $2.5\text{–}3.0\%$ under sparse curves), allowing measured $\text{CP}$ and $\text{MLSS}$ to separate naturally by ~10–15 W (Micheli et al., 2025).
 
 | Calibration Level | Inputs Used | How Priors Enter the Objective | Parameter Uncertainty ($\pm 1\text{ SD}$) |
 | --- | --- | --- | --- |
-| **Level 1 · Power-only** | Mean maximal power curve + after-work curves + body mass | Curve residuals only; population $\text{GE} = 21.5\%$ | Gauss–Newton covariance $s^2 (J_{\text{curve}}^\top J_{\text{curve}})^+$; wide $\pm\text{SD}$ on $\text{VLamax}$ and $\dot{V}\text{O}_{2\max}$ |
-| **Level 2 · Threshold-anchored** | Level 1 + stored `LT1`/`LT2` or `VT1`/`VT2` anchors | Appends z-scaled Gaussian prior on $\text{CP}$ around $T_2 / 0.96$ ($\sigma_{\text{rel}} = 3\%$) | Bayesian precision matrix $\left(J_{\text{curve}}^\top J_{\text{curve}} / s^2 + J_{\text{prior}}^\top J_{\text{prior}} / \sigma_{\text{prior}}^2\right)^+$ |
-| **Level 3 · Lab-calibrated** | Level 1 + Lactate step test / sprint and/or CPET | Calibrates Mader $(\dot{V}\text{O}_{2\max}, \text{VLamax}, \text{GE})$ first, then anchors $\text{CP}$ to $\text{MLSS} / 0.96$ ($\sigma_{\text{rel}} = 2.5\%$) | Tightest propagated uncertainty from lab fit Jacobian + power-curve precision |
+| **Level 1 · Power-only** | Mean maximal power curve + after-work curves + body mass | Curve residuals only; population $\text{GE} = 21.5\%$ | Gauss–Newton covariance $s^2 (J_{\text{curve}}^\top J_{\text{curve}})^+$; wide $\pm\text{SD}$ on $\text{CP}$, $W'$, $\text{VLamax}$, and $\dot{V}\text{O}_{2\max}$ |
+| **Level 2 · Threshold-anchored** | Level 1 + fused `LT1`/`LT2` (`±3%`) and/or `VT1`/`VT2` (`±3.5–5%`) anchors | Inverse-variance fused $T_1, T_2$; z-scaled Gaussian prior on $\text{CP}$ around $\hat{T}_2 / 0.96$ ($\sigma_{\text{rel}} = 3\text{–}4\%$) | Posterior covariance $(J^\top J)^+$ over z-scaled curve + threshold residuals |
+| **Level 3 · Lab-calibrated** | Level 1/2 + Lactate step/sprint and/or CPET | Calibrates Mader $(\dot{V}\text{O}_{2\max}, \text{VLamax}, \text{GE})$, injects 15 s sprint power, anchors $\text{CP}$ to $\text{MLSS}/0.96$ ($\sigma_{\text{rel}} = 2.5\text{–}4\%$), and anchors $P_{\text{total}}(300\text{ s})$ to CPET $p\dot{V}\text{O}_{2\max}$ ($\sigma_{\text{rel}} = 3.5\%$) | Tightest propagated uncertainty across **both** $\text{CP}$ and $W'$, preserving measured `LT1`/`VT1` when CPET is run without blood lactate |
 
 ---
 
@@ -199,6 +206,7 @@ Three synthetic 70 kg riders—a **Sprinter**, an **All-rounder**, and a **Climb
 | Severe capacity $W'$ (kJ) | **27.0** | 18.5 | 11.5 |
 | $\text{VLamax}$ proxy ($\text{mmol}\cdot\text{L}^{-1}\cdot\text{s}^{-1}$) | **0.73** | 0.40 | 0.27 |
 | Critical Power $\text{CP}$ (W) | 255.0 | 295.0 | **330.0** |
+| Aerobic turn-on $\tau_{\text{aero}}$ (Meyer RC, s) | 27.2 | 24.9 | **23.3** |
 | $\text{MAP}$ (W) | 330.0 | 347.0 | **377.9** |
 | Estimated $\dot{V}\text{O}_{2\max}$ ($\text{mL}\cdot\text{min}^{-1}\cdot\text{kg}^{-1}$) | 62.9 | 66.2 | **72.1** |
 | Derived `LT1` / `LT2` (W) | 189.3 / 244.8 | 227.1 / 283.2 | **257.7 / 316.8** |
@@ -208,26 +216,28 @@ The decomposition makes the coaching distinction immediately visible: the Sprint
 
 ---
 
-### 4.2 Study 2 — Progressive Calibration (`Level 1 → Level 2 → Level 3`)
+### 4.2 Study 2 — Progressive Calibration (`Level 1 → Level 2 → Level 3`) with Multi-Test Integration
 
-To test real-world robustness, we generated a **noisy, incomplete** field power curve for a 70 kg athlete ($\pm 3.2\%$ random noise, **missing all maximal 10–30 min efforts**, and slightly submaximal 1–2 h rides) with known ground truth ($\dot{V}\text{O}_{2\max} = 65.0$, $\text{VLamax} = 0.500$, $\text{GE} = 22\%$, $\text{MLSS} = 247.1\text{ W}$, $\text{LT1} = 151.0\text{ W}$, $\text{CP} = 257.4\text{ W}$, $W' = 18.5\text{ kJ}$), then fitted the exact same observations across all three calibration levels.
+To test real-world robustness under sparse winter/base-training data, we generated a **noisy, incomplete** field power curve for a 70 kg athlete ($\pm 3.2\%$ random noise, **missing all maximal 3–30 min efforts and the 15 s sprint**, plus slightly submaximal 1–2 h rides) with known ground truth ($\dot{V}\text{O}_{2\max} = 65.0$, $\text{VLamax} = 0.500$, $\text{GE} = 22\%$, $p\dot{V}\text{O}_{2\max} = 321.9\text{ W}$, $\text{MLSS} = 247.1\text{ W}$, $\text{LT1} = 151.0\text{ W}$, $\text{CP} = 257.4\text{ W}$, $W' = 18.50\text{ kJ}$, $P_{15\text{s}} = 897.5\text{ W}$), then fitted the exact same field observations across all calibration tiers using the upgraded Model 1 solver (`fit_enhanced_model_v1`).
 
-![Progressive calibration from Level 1 to Level 3](figures/fig03-progressive-calibration.svg)
+![Progressive calibration from Level 1 to Level 3 with test-integration upgrades](figures/fig03-progressive-calibration.svg)
 
-| Parameter | Ground Truth | Level 1 (Power-only) | Level 2 (+ `LT1`/`LT2` Priors) | Level 3 (+ Lactate Step & CPET) |
-| --- | --- | --- | --- | --- |
-| $\text{CP}$ (W) | `257.4` | `254.4 ± 8.1` | `255.6 ± 5.6` | **`255.8 ± 5.0`** |
-| `LT2` / `MLSS` (W) | `247.1` | `244.3 ± 7.8` | `247.1` *(measured)* | **`246.9 ± 2.7`** |
-| `LT1` (W) | `151.0` | `194.5 ± 6.2` | `151.0` *(measured)* | **`150.8 ± 1.6`** |
-| $\dot{V}\text{O}_{2\max}$ ($\text{mL}\cdot\text{min}^{-1}\cdot\text{kg}^{-1}$) | `65.0` | `57.1 ± 4.3` | `57.4 ± 4.4` | **`65.0 ± 0.5`** |
-| $\text{VLamax}$ ($\text{mmol}\cdot\text{L}^{-1}\cdot\text{s}^{-1}$) | `0.500` | `0.466 ± 0.180` | `0.501 ± 0.080` | **`0.500 ± 0.010`** |
-| `CHO @ MLSS` ($\text{g}\cdot\text{h}^{-1}$) | — | `192.5` | `194.7` | **`223.7`** |
+| Parameter | Ground Truth | Level 1 (Power-only) | Level 2 (Fused `LT` ±3% + Wearable `VT` ±5%) | Level 3a (CPET + Wearable `VT`, no blood lactate) | Level 3b (Full Lab: CPET $p\dot{V}\text{O}_{2\max}$ + 15 s Sprint + Lactate Step) |
+| --- | :---: | :---: | :---: | :---: | :---: |
+| $\text{CP}$ (W) | `257.4` | `226.6 ± 12.1` | `243.0 ± 6.4` | `247.3 ± 6.0` | **`249.3 ± 5.3`** |
+| $W'$ (kJ) | `18.50` | `20.87 ± 1.35` | `19.41 ± 0.92` | `19.17 ± 0.92` | **`19.00 ± 0.86`** |
+| `LT2` / `MLSS` (W) | `247.1` | `217.6 ± 11.6` | `244.3 ± 6.3` | `247.1 ± 12.4` *(preserved)* | **`246.9 ± 2.7`** |
+| `LT1` (W) | `151.0` | `170.9 ± 12.9` | `149.7 ± 3.9` | `151.0 ± 7.6` *(preserved)* | **`150.8 ± 1.6`** |
+| $\dot{V}\text{O}_{2\max}$ ($\text{mL}\cdot\text{min}^{-1}\cdot\text{kg}^{-1}$) | `65.0` | `54.3 ± 4.1` | `57.2 ± 4.3` | **`65.0 ± 0.5`** | **`65.0 ± 0.5`** |
+| $\text{VLamax}$ ($\text{mmol}\cdot\text{L}^{-1}\cdot\text{s}^{-1}$) | `0.500` | `0.589 ± 0.180` | `0.547 ± 0.080` | `0.536 ± 0.070` | **`0.500 ± 0.010`** |
+| `CHO @ MLSS` ($\text{g}\cdot\text{h}^{-1}$) | — | `171.4` | `192.5` | `220.5` | **`223.7`** |
 
-Three operational lessons emerge:
+Four operational lessons emerge:
 
-1. **Level 1 works without crashing**, recovering $\text{CP}$ within ~3 W despite missing 10–30 min data, while honestly flagging broad uncertainty ($\pm 8.1\text{ W}$ on $\text{CP}$, $\pm 0.180$ on $\text{VLamax}$). However, power alone overestimates `LT1` (`194.5` vs. `151.0 W`) and underestimates $\dot{V}\text{O}_{2\max}$ (`57.1` vs. `65.0`) because submaximal power data cannot disentangle $\text{GE}$ from $\dot{V}\text{O}_{2\max}$.
-2. **Level 2 (`LT1`/`LT2` anchors)** immediately fixes `LT1` and `LT2`, cuts $\text{VLamax}$ uncertainty by more than half (`±0.180 → ±0.080`), and tightens $\text{CP}$ uncertainty (`±8.1 → ±5.6 W`), yet still leaves $\dot{V}\text{O}_{2\max}$ uncalibrated.
-3. **Level 3 (Lactate step + 15 s sprint + CPET)** resolves every remaining identifiability ambiguity—recovering exact $\dot{V}\text{O}_{2\max}$ (`65.0 ± 0.5`), $\text{VLamax}$ (`0.500 ± 0.010`), `LT1` (`150.8 ± 1.6 W`), and `MLSS` (`246.9 ± 2.7 W`).
+1. **Level 1 exposes the sparse-data trap honestly:** missing 3–30 min efforts and slightly submaximal 1–2 h rides pull power-only $\text{CP}$ down by `−30.8 W` (`226.6 ± 12.1 W`) and inflate $W'$ (`20.87 ± 1.35 kJ`), while flagging wide uncertainty across every parameter.
+2. **Level 2 (inverse-variance `LT + VT` fusion)** halves $\text{CP}$ uncertainty (`±12.1 → ±6.4 W`), brings `LT1` (`149.7 ± 3.9 W`) and `LT2` (`244.3 ± 6.3 W`) onto truth even when a wearable strap slightly underestimates thresholds (Gouw et al., 2022), and cuts $W'$ error by more than half (`20.87 → 19.41 kJ`).
+3. **Level 3a (CPET + Wearable `VT`, no blood lactate)** recovers exact $\dot{V}\text{O}_{2\max}$ (`65.0 ± 0.5`), leverages CPET $p\dot{V}\text{O}_{2\max}$ (`321.9 W`) to tighten $\text{CP}$ and $W'$, and **preserves measured `LT1` (`151.0 W`) and `LT2` (`247.1 W`)** rather than overwriting them with uncalibrated Mader defaults.
+4. **Level 3b (Full Lab: CPET $p\dot{V}\text{O}_{2\max}$ + 15 s sprint injection + Lactate step)** resolves every remaining identifiability ambiguity—recovering $W'$ within `0.50 kJ` (`19.00 ± 0.86 kJ`, 36% narrower SD) despite zero 3–30 min field data, alongside exact $\dot{V}\text{O}_{2\max}$ (`65.0 ± 0.5`), $\text{VLamax}$ (`0.500 ± 0.010`), `LT1` (`150.8 ± 1.6 W`), and `MLSS` (`246.9 ± 2.7 W`).
 
 ---
 
@@ -245,7 +255,42 @@ A 70 kg athlete ($\text{CP}_0 = 300\text{ W}$, $W'_0 = 19.0\text{ kJ}$, `LT1` = 
 
 ---
 
-## 5. Methodological Assumptions, Limits, and Open Questions
+## 5. Practical Calibration and Training-Plan Guide (Model 1)
+
+### 5.1 What Data to Collect at Each Calibration Level
+
+| Level | Required Measurements & Standardized Protocol | Parameters Calibrated | Guardrails |
+| --- | --- | --- | --- |
+| **Level 1 · Power-only** | Morning weight (kg); **2–3 fresh `10–15 s` sprints** (≥ 5 min rest); **fresh `3–5 min` maximal effort**; **fresh `12–20 min` maximal steady effort** (separate day); normal `2–4 h` ride (with optional late-ride 5-min max effort after `15–30 kJ/kg`). | $\text{CP}$, $W'$, $P_{\max}$, prolonged fade $A$, Meyer $\tau_{\text{aero}}$, and single-axis durability $P(t, E)$. | Do not estimate threshold from `20-min × 0.95` alone; watch solver `warnings` when 3–20 min maximal points are missing (`LT1` and $\dot{V}\text{O}_{2\max}$ stay wide). |
+| **Level 2 · Threshold-anchored** | Level 1 **plus** field/lab blood lactate `LT1`/`LT2` (`±3%`) from a standardized 3–4 min step test and/or indoor ventilatory `VT1`/`VT2` (`±3.5–5%`, e.g., CPET or Tymewear ramp). | Inverse-variance fused `LT1` & `LT2`, tighter $\text{CP}$ and $W'$, `above_t1_kj_kg` durability cutoff, and `FatMax` anchor. | Keep stage length and posture constant; tag wearable $\dot{V}_E$ tests at `±5%` SD (Gouw et al., 2022). |
+| **Level 3 · Lab-calibrated** | Level 1/2 **plus** submaximal-to-maximal **CPET** (for $\dot{V}\text{O}_{2\max}$, `GE`, and $p\dot{V}\text{O}_{2\max}$ prior on `MAP`) and/or **3–4 min lactate step test + 15 s sprint** ($\Delta\text{La}$ with $t_{\text{alac}} = 3.5\text{ s}$ and `sprint_power_watts`). | Exact $\dot{V}\text{O}_{2\max}$, `GE`, `VLamax`, Mader `LT1`/`MLSS`/`FatMax`, `CHO @ MLSS`, plus tightened $W'$ and $P_{\max}$ even on sparse field curves. | Do not treat steep ramp `PPO` as unbiased $p\dot{V}\text{O}_{2\max}$; when CPET is run without blood lactate, preserve measured `LT1`/`VT1`. |
+
+**1-week fresh baseline test block (Level 1):** Day 1: warm-up → `2 × 15 s` sprints (6 min easy) → 15 min easy → `3–4 min` maximal; Day 2: rest/easy; Day 3: `15–20 min` evenly paced maximal; Weekend: `2.5–3.5 h` steady endurance ride. Re-test every **6–8 weeks** using the exact same protocol; reserve Level 3 lab visits for **1–2×/year**.
+
+### 5.2 Diagnosing Limiters from the Model 1 Profile
+
+| Profile Signal | Likely Physiological Limiter | Primary Training Lever |
+| --- | --- | --- |
+| Low `CP` and low `MAP` / $\dot{V}\text{O}_{2\max}$ | **Aerobic ceiling** (central $\text{O}_2$ delivery + mitochondrial volume) | Progressive `< LT1` volume + **Severe (`> CP`) VO2max intervals** |
+| High $\dot{V}\text{O}_{2\max}$, low `LT2 / MAP` (`< 78%`), high `VLamax` (`> 0.65`) | **Fractional utilization / Sprinter profile** (glycolysis pulls thresholds left) | High `< LT1` endurance volume + **Heavy (`LT1–LT2`) tempo/sub-threshold**; avoid excess glycolytic sprints during aerobic builds |
+| High `LT2 / MAP` (`> 85%`), low `VLamax` (`< 0.35`), low $W'$ (`< 12 kJ`) | **Diesel / Ceiling-capped profile** | Raise **$\dot{V}\text{O}_{2\max}$ ceiling first** (`> CP` intervals) + targeted short sprints if racing requires surges |
+| Steep fade $A$ or rapid `CP`/`W′` drop at `15 kJ/kg > LT1` | **Endurance durability limiter** | Build long `< LT1` rides + add **fatigued threshold blocks** after 2 h (`~15–20 kJ/kg`), fueling `60–90 g/h` carbs |
+
+### 5.3 Building and Steering a Training Plan
+
+1. **Anchor zones to the 3 physiological domains:** Moderate (`< LT1`, low autonomic cost), Heavy (`LT1–LT2`, moderate cost), and Severe (`> LT2` / `> CP`, high cost). Translate to 5-zone (Seiler/Norwegian) or 7-zone (Coggan/ESIE) only after naming the scale.
+2. **Choose weekly distribution:** Use **Polarized** (~80% Moderate / ~0–5% Heavy / ~15–20% Severe by sessions) in base/VO2max blocks or for Diesel riders; use **Pyramidal** (~75–80% Moderate / ~15% Heavy / ~5–10% Severe) during event-specific road/TT builds. Cap hard quality sessions at **2–3 days/week**.
+3. **Match workouts to limiters:**
+   - *Aerobic base & `LT1`:* `1.5–4.5 h` strictly `< LT1` (conversational, low `HR:Power` drift).
+   - *`LT2 / MLSS`:* `3 × 15–20 min` at `90–98% LT2` or `4–6 × 8–10 min` just below `LT2` (2 min rest).
+   - *$\dot{V}\text{O}_{2\max}$ (`MAP`):* `4–6 × 4–5 min` at `105–112% CP` (4 min easy) or `3 × (13 × 30 s @ 120% CP / 15 s easy)`.
+   - *Neuromuscular $P_{\max}$:* `6–8 × 8–12 s` all-out sprints with ≥ 5 min full recovery.
+   - *Durability:* `2–2.5 h` `< LT1`, then `2–3 × 10–15 min` at `90–98% LT2` while practicing race fueling.
+4. **Macrocycle & recovery rhythm:** Follow a **12-week 3:1 cycle** (Weeks 1–4 Base + Week 4 recovery `−35–45%` volume; Weeks 5–8 Limiter Build + Week 8 recovery & re-test; Weeks 9–11 Race Specificity; Week 12 Taper cutting volume `40–50%` while keeping 2 brief openers). Replace a planned hard session with easy `< LT1` riding whenever `HR:Power` decoupling, high RPE at easy power, or two missed interval targets signal accumulated fatigue.
+
+---
+
+## 6. Methodological Assumptions, Limits, and Open Questions
 
 1. **Maximal-effort assumption in field curves:** Mean maximal power curves measure *observed* power, not *maximal* physiological capacity. When a training window lacks maximal efforts across key durations (such as synthetic steady rides or base-training months), $W'$ shrinks toward zero and `warnings` must be heeded rather than over-interpreting the fit.
 2. **Steady-state Mader approximation vs. full ODE kinetics:** The Level 3 solver uses Mader's steady-state algebraic balance for `MLSS`, `LT1`, and `FatMax` plus cumulative supra-MLSS integration for step tests. Full transient differential-equation simulation (with compartment lactate transport and pH inhibition of PFK) is more detailed but requires stage-by-stage recovery lactate and hematocrit/distribution-volume assumptions that are rarely measured outside research labs.
@@ -255,7 +300,7 @@ A 70 kg athlete ($\text{CP}_0 = 300\text{ W}$, $W'_0 = 19.0\text{ kJ}$, `LT1` = 
 
 ---
 
-## 6. Reproducibility and References
+## 7. Reproducibility and References
 
 ### Reproducing the figures and tables
 
@@ -272,10 +317,13 @@ pixi run python /Users/glemaitre/Documents/teaching/sport-science/research/scrip
 - Clark, I. E., Vanhatalo, A., Thompson, C., Wylie, L. J., Bailey, S. J., Kirby, B. S., Wilkins, B. W., & Jones, A. M. (2019a). Changes in the power-duration relationship following prolonged exercise: estimation using conventional and all-out protocols and relationship with muscle glycogen. *American Journal of Physiology-Regulatory, Integrative and Comparative Physiology*, 317(1), R59–R67. `doi:10.1152/ajpregu.00031.2019`
 - Clark, I. E., Vanhatalo, A., Thompson, C., Joseph, C., Black, M. I., Blackwell, J. R., Wylie, L. J., Tan, R., Bailey, S. J., Wilkins, B. W., Kirby, B. S., & Jones, A. M. (2019b). Dynamics of the power-duration relationship during prolonged endurance exercise and influence of carbohydrate ingestion. *Journal of Applied Physiology*, 127(3), 726–736. `doi:10.1152/japplphysiol.00207.2019`
 - Gastin, P. B. (2001). Energy system interaction and relative contribution during maximal exercise. *Sports Medicine*, 31(10), 725–741.
+- Gouw, A. H., Van Guilder, G. P., Cullen, G. G., & Dalleck, L. C. (2022). Is the Tyme Wear smart shirt reliable and valid at detecting personalized ventilatory thresholds in recreationally active individuals? *International Journal of Environmental Research and Public Health*, 19(3), 1147. `doi:10.3390/ijerph19031147`
 - Hamilton, K., Kilding, A. E., Plews, D. J., Mildenhall, M. J., Waldron, M., Charoensap, T., Cox, T. H., Brick, M. J., Leigh, W. B., & Maunder, E. (2024). Durability of the moderate-to-heavy-intensity transition is related to the effects of prolonged exercise on severe-intensity performance. *European Journal of Applied Physiology*, 124(8), 2427–2438. `doi:10.1007/s00421-024-05459-6`
 - Hunter, B., Maunder, E., Jones, A. M., Gallo, G., & Muniz-Pumares, D. (2025). Durability as an index of endurance exercise performance: Methodological considerations. *Experimental Physiology*, 110(11), 1612–1624. `doi:10.1113/EP092120`
 - Mader, A. (2003). Glycolysis and oxidative phosphorylation as a function of cytosolic phosphorylation state and power output of the muscle cell. *European Journal of Applied Physiology*, 88(4–5), 317–338. `doi:10.1007/s00421-002-0676-3`
 - Maunder, E., Seiler, S., Mildenhall, M. J., Kilding, A. E., & Plews, D. J. (2021). The importance of 'durability' in the physiological profiling of endurance athletes. *Sports Medicine*, 51(8), 1619–1628. `doi:10.1007/s40279-021-01459-0`
+- Meyer, R. A. (1988). A linear model of muscle respiration explains monoexponential phosphocreatine changes. *American Journal of Physiology-Cell Physiology*, 254(4), C548–C553. `doi:10.1152/ajpcell.1988.254.4.C548`
+- Micheli, L., Lucertini, F., Grossi, T., Pogliaghi, S., Keir, D. A., & Ferri Marini, C. (2025). Analysis of the factors influencing the proximity and agreement between critical power and maximal lactate steady state: a systematic review and meta-analyses. *PeerJ*, 13, e19060.
 - Monod, H., & Scherrer, J. (1965). The work capacity of a synergic muscular group. *Ergonomics*, 8(3), 329–338.
 - Morton, R. H. (1996). A 3-parameter critical power model. *Ergonomics*, 39(4), 611–619.
 - Pinot, J., & Grappe, F. (2014). Determination of maximal aerobic power from the record power profile to improve cycling training. *Journal of Science and Cycling*, 3(1), 26–32.
